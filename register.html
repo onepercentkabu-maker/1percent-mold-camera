@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>1PERCENT 商品登録カメラ</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#10171d;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}header{text-align:center;padding:16px;background:#18232d}h1{font-size:19px;margin:0}main{max-width:640px;margin:0 auto;padding:12px}.camera{position:relative;background:#000;min-height:240px;height:48vh;max-height:500px;border-radius:12px;overflow:hidden}video{width:100%;height:100%;object-fit:cover;display:block}.frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:150px;border:2px solid white;border-radius:10px;pointer-events:none}#status{padding:16px 4px;line-height:1.5;text-align:center;min-height:56px}button,a.action{display:block;width:100%;padding:15px;border:0;border-radius:9px;background:#29495e;color:white;text-align:center;text-decoration:none;font:inherit;font-weight:bold;margin:10px 0}button:disabled{opacity:.5}.secondary{background:#374151!important}#number{text-align:center;font-size:32px;font-weight:bold;letter-spacing:3px}#result[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><h1>1PERCENT　商品登録カメラ</h1></header>
+<main>
+<div class="camera"><video id="video" autoplay muted playsinline></video><div class="frame" id="frame"></div></div>
+<div id="status" role="status" aria-live="polite">QRコードにカメラをかざしてください。</div>
+<button id="start">カメラ起動</button>
+<div id="result" hidden><div id="number"></div><button id="copy">管理番号をコピー</button></div>
+<a id="back" class="action secondary" href="./">戻る</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let stream=null, generation=0, raf=0, busy=false, last=0, done=false, value='';
+const video=$('video'), canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+const message=s=>{$('status').textContent=s};
+let destination=null;
+try {
+ const candidate=new URL(new URLSearchParams(location.hash.slice(1)).get('return')||'');
+ if(candidate.protocol==='https:'&&candidate.hostname==='script.google.com'&&!candidate.port&&!candidate.username&&!candidate.password&&/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(candidate.pathname)){
+  candidate.search='';candidate.hash='';destination=candidate;$('back').href=destination.href;
+ }
+}catch(e){}
+function stop(){generation++;cancelAnimationFrame(raf);raf=0;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;busy=false;}
+function found(raw){const n=String(raw||'').trim();if(!/^\d{6}$/.test(n)||Number(n)===0)return false;done=true;value=n;stop();$('frame').style.borderColor='#63eaa4';$('number').textContent=n;$('result').hidden=false;message('管理番号 '+n+' を読み取りました。');$('start').hidden=true;if(destination){const next=new URL(destination.href);next.searchParams.set('register',n);location.replace(next.href);}return true;}
+function tick(t,g){if(g!==generation||done)return;if(t-last>=100&&video.readyState>=2){last=t;try{const w=video.videoWidth,h=video.videoHeight;if(w&&h){const scale=Math.min(1,1200/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.drawImage(video,0,0,canvas.width,canvas.height);const im=ctx.getImageData(0,0,canvas.width,canvas.height);const code=jsQR(im.data,im.width,im.height,{inversionAttempts:'attemptBoth'});if(code&&found(code.data))return;}}catch(e){message('QR読み取りエラー：'+e.message);stop();$('start').hidden=false;$('start').disabled=false;return;}}raf=requestAnimationFrame(next=>tick(next,g));}
+async function start(){if(busy||stream||done)return;if(typeof jsQR!=='function'){message('QR読み取り機能の読み込みに失敗しました。ページを再読み込みしてください。');return;}if(!navigator.mediaDevices?.getUserMedia){message('このブラウザではカメラを利用できません。ChromeまたはSafariで開いてください。');return;}busy=true;$('start').disabled=true;const g=++generation;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});if(g!==generation){s.getTracks().forEach(t=>t.stop());return;}stream=s;video.srcObject=s;await video.play();if(g!==generation)return;message('枠にQRコードをかざしてください。');$('start').hidden=true;busy=false;last=0;raf=requestAnimationFrame(t=>tick(t,g));}catch(e){if(g!==generation)return;stop();$('start').hidden=false;$('start').disabled=false;message('カメラを起動できません。アクセスを許可し、もう一度「カメラ起動」を押してください。（'+(e.name||'エラー')+'）');}}
+$('start').addEventListener('click',start);
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(value);message('管理番号をコピーしました。');}catch(e){message('管理番号：'+value+'（手入力できます）');}});
+window.addEventListener('pagehide',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!done){stop();$('start').hidden=false;$('start').disabled=false;message('「カメラ起動」を押してください。');}});
+start();
+</script>
+</body></html>
