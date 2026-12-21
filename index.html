@@ -108,9 +108,11 @@ p{margin:8px 0}
   <p id="vendor"></p>
   <p id="location"></p>
   <p id="memo"></p>
+  <button id="detail" hidden style="width:100%;margin:12px 0;background:#3d687c">詳細・写真を見る</button>
+  <div id="detailPanel" hidden style="padding:8px 0"><p id="detailStatus" role="status"></p><img id="detailPhoto" alt="商品写真" hidden style="max-width:100%;max-height:60vh;object-fit:contain;border-radius:8px"><button id="detailClose" style="width:100%;margin:12px 0">閉じて読み取りを再開</button></div>
 </section>
 
-<div id="version">CAMERA V2.1</div>
+<div id="version">CAMERA V2.2</div>
 
 <script>
 'use strict';
@@ -136,6 +138,34 @@ let previous = '';
 let busy = false;
 let authTimer = null;
 let syncController = null;
+const linkParams=new URLSearchParams(location.hash.slice(1));
+const parentOrigin=linkParams.get('origin')||'', parentNonce=linkParams.get('nonce')||'';
+const linked=(()=>{try{const u=new URL(parentOrigin);return u.origin===parentOrigin&&u.protocol==='https:'&&!u.port&&u.hostname.endsWith('-script.googleusercontent.com')&&/^[a-f0-9]{32}$/.test(parentNonce)&&!!window.opener}catch(e){return false}})();
+let pendingLink=false, linkTimer=null, detailTimer=null, detailNumber='';
+function sendParent(type,extra={}){if(linked)window.opener.postMessage({type,nonce:parentNonce,...extra},parentOrigin)}
+function requestLinkedIndex(){
+  if(!linked)return false;
+  stop();pendingLink=true;busy=true;updateButtons();msg('本体アプリから同期中…');
+  sendParent('camera-sync');clearTimeout(linkTimer);
+  linkTimer=setTimeout(()=>{if(pendingLink){pendingLink=false;busy=false;updateButtons();msg('本体と接続できません。カメラを閉じ、本体から開き直してください。')}},20000);
+  return true;
+}
+function closeDetail(){clearTimeout(detailTimer);detailNumber='';$('detailPanel').hidden=true;$('detailPhoto').hidden=true;$('detailPhoto').removeAttribute('src');$('detailStatus').textContent='';}
+window.addEventListener('message',e=>{
+  if(!linked||e.origin!==parentOrigin||e.source!==window.opener||!e.data||e.data.nonce!==parentNonce)return;
+  const d=e.data;
+  if(d.type==='camera-index'&&pendingLink){
+    try{const x=d.index;const next={m:new Map(x.m),v:new Map(x.v),l:new Map(x.l),q:new Map(x.q)};
+      clearTimeout(linkTimer);pendingLink=false;busy=false;index=next;clearResult();updateButtons();msg('本体と同期済み：登録 '+index.m.size+' 件 / 発行 '+index.q.size+' 件');$('start').click();
+    }catch(e){pendingLink=false;busy=false;updateButtons();msg('同期データを読み込めませんでした。')}
+  }
+  if(d.type==='camera-detail'&&detailNumber&&d.number===detailNumber){
+    clearTimeout(detailTimer);const p=d.photo;
+    $('detailStatus').textContent=d.error?'詳細取得失敗：'+d.error:p?'商品写真':'商品写真は登録されていません';
+    if(typeof p==='string'&&p.startsWith('data:image/')){$('detailPhoto').src=p;$('detailPhoto').hidden=false;}
+  }
+});
+
 
 const canvas = document.createElement('canvas');
 const ctx = canvas.getContext(
@@ -160,10 +190,11 @@ function updateButtons(){
   $('login').disabled = false;
   $('login').textContent = busy
     ? '認証をやり直す'
-    : 'Google認証・同期';
+    : linked ? '最新情報に同期' : 'Google認証・同期';
 }
 
 function clearResult(){
+  closeDetail(); $('detail').hidden=true;
   previous = '';
   $('number').textContent = '------';
   $('name').textContent = '未読み取り';
@@ -341,6 +372,7 @@ async function syncData(token,a){
 }
 
 $('login').onclick = ()=>{
+  if(requestLinkedIndex())return;
 
   if(!window.google?.accounts?.oauth2){
     msg(
@@ -411,6 +443,7 @@ function show(n){
 
   if(!index || previous === n)return;
 
+  closeDetail();
   previous = n;
 
   const q = index.q.get(n);
@@ -419,6 +452,7 @@ function show(n){
   const l = index.l.get(m?.[3]);
 
   $('number').textContent = n;
+  $('detail').hidden = !m;
 
   $('name').textContent =
     !q
@@ -441,6 +475,13 @@ function show(n){
     ? v[2]
     : '#627383';
 }
+
+$('detail').onclick=()=>{
+  const n=previous;if(!n||!index?.m.has(n))return;
+  if(!linked){msg('商品写真を見るには本体アプリから高速QRカメラを開いてください。');return;}
+  stop();closeDetail();detailNumber=n;$('detailPanel').hidden=false;$('detailStatus').textContent='商品写真を読み込み中…';sendParent('camera-detail-request',{number:n});detailTimer=setTimeout(()=>{if(detailNumber===n)$('detailStatus').textContent='詳細取得に時間がかかっています。本体アプリから開き直してください。'},20000);
+};
+$('detailClose').onclick=()=>{closeDetail();$('start').click();};
 
 $('start').onclick = async()=>{
 
@@ -617,6 +658,7 @@ document.addEventListener(
 );
 
 updateButtons();
+if(linked)requestLinkedIndex();
 
 </script>
 </body>
