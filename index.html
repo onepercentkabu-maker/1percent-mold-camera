@@ -93,8 +93,10 @@ p{margin:8px 0}
   <button id="start" disabled>カメラ起動</button>
   <button id="stop">停止</button>
   <button id="logout">データ消去</button>
+  <button id="backApp" hidden>本体に戻る</button>
 </div>
 
+<div id="syncStatus" role="status" style="text-align:center;color:#80e7ac;font-size:14px;padding:4px 10px" hidden></div>
 <div id="status">Google認証をしてください</div>
 <form id="manualFallback" hidden style="padding:8px;text-align:center"><label for="manualNumber">カメラが使えない場合</label><div><input id="manualNumber" inputmode="numeric" maxlength="6" placeholder="管理番号" style="width:52%;padding:10px;border-radius:8px;font-size:16px"><button type="submit">確認</button></div></form>
 
@@ -113,7 +115,7 @@ p{margin:8px 0}
   <div id="detailPanel" hidden style="padding:8px 0"><p id="detailStatus" role="status"></p><img id="detailPhoto" alt="商品写真" hidden style="max-width:100%;max-height:60vh;object-fit:contain;border-radius:8px"><button id="detailClose" style="width:100%;margin:12px 0">閉じて読み取りを再開</button></div>
 </section>
 
-<div id="version">CAMERA V2.3</div>
+<div id="version">CAMERA V2.4</div>
 
 <script>
 'use strict';
@@ -142,24 +144,35 @@ let syncController = null;
 const linkParams=new URLSearchParams(location.hash.slice(1));
 const parentOrigin=linkParams.get('origin')||'', parentNonce=linkParams.get('nonce')||'';
 const linked=(()=>{try{const u=new URL(parentOrigin);return u.origin===parentOrigin&&u.protocol==='https:'&&!u.port&&u.hostname.endsWith('-script.googleusercontent.com')&&/^[a-f0-9]{32}$/.test(parentNonce)&&!!window.opener}catch(e){return false}})();
-let pendingLink=false, linkTimer=null, detailTimer=null, detailNumber='';
+let pendingLink=false, linkTimer=null, detailTimer=null, detailNumber='', syncRequest=0, acceptSync=true;
+const mainReturn=(()=>{try{const u=new URL(linkParams.get('app')||'');if(u.origin==='https://script.google.com'&&!u.username&&!u.password&&u.pathname.startsWith('/macros/s/')&&u.pathname.endsWith('/exec')){u.search='';u.hash='';return u.href}}catch(e){}return ''})();
+function syncNotice(s){$('syncStatus').hidden=false;$('syncStatus').textContent=s}
+function returnToApp(){stop();if(mainReturn){location.replace(mainReturn);return;}try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch(e){}msg('本体アプリのタブを開いてください。')}
+$('backApp').onclick=returnToApp;
+$('backApp').hidden=!linked&&!mainReturn;
 function sendParent(type,extra={}){if(linked)window.opener.postMessage({type,nonce:parentNonce,...extra},parentOrigin)}
 function requestLinkedIndex(){
   if(!linked)return false;
-  stop();pendingLink=true;busy=true;updateButtons();msg('本体アプリから同期中…');
-  sendParent('camera-sync');clearTimeout(linkTimer);
-  linkTimer=setTimeout(()=>{if(pendingLink){pendingLink=false;busy=false;updateButtons();msg('本体と接続できません。カメラを閉じ、本体から開き直してください。')}},20000);
-  return true;
+  acceptSync=true;pendingLink=true;const requestId=++syncRequest;updateButtons();
+  syncNotice(index?'最新情報を確認中（読み取りは継続できます）':'本体から情報を取得中…');
+  clearTimeout(linkTimer);
+  function missed(){if(requestId!==syncRequest||!pendingLink)return;pendingLink=false;updateButtons();syncNotice(index?'最新情報を取得できませんでした。前回の情報で読み取り中。本体に戻って更新できます。':'本体との接続が切れています。「本体に戻る」から開き直してください。');}
+  try{if(!window.opener||window.opener.closed){missed();return true;}sendParent('camera-sync',{requestId});}catch(e){missed();return true;}
+  linkTimer=setTimeout(missed,7000);return true;
 }
 function closeDetail(){clearTimeout(detailTimer);detailNumber='';$('detailPanel').hidden=true;$('detailPhoto').hidden=true;$('detailPhoto').removeAttribute('src');$('detailStatus').textContent='';}
 window.addEventListener('message',e=>{
   if(!linked||e.origin!==parentOrigin||e.source!==window.opener||!e.data||e.data.nonce!==parentNonce)return;
   const d=e.data;
-  if(d.type==='camera-index'&&pendingLink){
+  if(d.type==='camera-index'&&acceptSync&&(d.requestId===syncRequest||(!d.requestId&&pendingLink))){
     try{const x=d.index;const next={m:new Map(x.m),v:new Map(x.v),l:new Map(x.l),q:new Map(x.q)};
-      clearTimeout(linkTimer);pendingLink=false;busy=false;index=next;clearResult();updateButtons();msg('本体と同期済み：登録 '+index.m.size+' 件 / 発行 '+index.q.size+' 件');$('start').click();
-    }catch(e){pendingLink=false;busy=false;updateButtons();msg('同期データを読み込めませんでした。')}
+      const first=!index, n=previous;index=next;busy=false;
+      if(d.fresh!==false){clearTimeout(linkTimer);pendingLink=false;syncNotice('同期済み：登録 '+index.m.size+'件 / 発行 '+index.q.size+'件');}else syncNotice('本体の取得済み情報で読み取り可能・最新情報を確認中');
+      if(first){clearResult();updateButtons();$('start').click();}
+      else {updateButtons();if(n&&!detailNumber){previous='';show(n);}}
+    }catch(e){pendingLink=false;updateButtons();syncNotice('同期データを読み込めませんでした。');}
   }
+  if(d.type==='camera-sync-error'&&d.requestId===syncRequest){clearTimeout(linkTimer);pendingLink=false;updateButtons();syncNotice(index?'最新情報の取得に失敗しました。前回の情報で読み取り中。':'本体に戻って再度お試しください。');}
   if(d.type==='camera-detail'&&detailNumber&&d.number===detailNumber){
     clearTimeout(detailTimer);const p=d.photo;
     $('detailStatus').textContent=d.error?'詳細取得失敗：'+d.error:p?'商品写真':'商品写真は登録されていません';
@@ -188,10 +201,8 @@ function number(v){
 
 function updateButtons(){
   $('start').disabled = !index || busy || !!stream;
-  $('login').disabled = false;
-  $('login').textContent = busy
-    ? '認証をやり直す'
-    : linked ? '最新情報に同期' : 'Google認証・同期';
+  $('login').disabled = linked && pendingLink;
+  $('login').textContent = linked ? (pendingLink?'同期中…':'最新情報に同期') : (busy?'認証をやり直す':'Google認証・同期');
 }
 
 function clearResult(){
@@ -238,6 +249,7 @@ function cancelAuth(){
 }
 
 function clear(){
+  if(linked){acceptSync=false;pendingLink=false;syncRequest++;clearTimeout(linkTimer);$('syncStatus').hidden=true;}
   cancelAuth();
   index = null;
   $('manualFallback').hidden=true;
