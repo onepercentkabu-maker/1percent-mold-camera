@@ -115,7 +115,7 @@ p{margin:8px 0}
   <div id="detailPanel" hidden style="padding:8px 0"><p id="detailStatus" role="status"></p><img id="detailPhoto" alt="商品写真" hidden style="max-width:100%;max-height:60vh;object-fit:contain;border-radius:8px"><button id="detailClose" style="width:100%;margin:12px 0">閉じて読み取りを再開</button></div>
 </section>
 
-<div id="version">CAMERA V2.4</div>
+<div id="version">CAMERA V2.6</div>
 
 <script>
 'use strict';
@@ -141,23 +141,38 @@ let previous = '';
 let busy = false;
 let authTimer = null;
 let syncController = null;
+let memoryToken=null, tokenExpires=0, exitSynced=false;
+const CAMERA_CACHE_KEY='1percent-camera-index-v25';
 const linkParams=new URLSearchParams(location.hash.slice(1));
 const parentOrigin=linkParams.get('origin')||'', parentNonce=linkParams.get('nonce')||'';
 const linked=(()=>{try{const u=new URL(parentOrigin);return u.origin===parentOrigin&&u.protocol==='https:'&&!u.port&&u.hostname.endsWith('-script.googleusercontent.com')&&/^[a-f0-9]{32}$/.test(parentNonce)&&!!window.opener}catch(e){return false}})();
 let pendingLink=false, linkTimer=null, detailTimer=null, detailNumber='', syncRequest=0, acceptSync=true;
-const mainReturn=(()=>{try{const u=new URL(linkParams.get('app')||'');if(u.origin==='https://script.google.com'&&!u.username&&!u.password&&u.pathname.startsWith('/macros/s/')&&u.pathname.endsWith('/exec')){u.search='';u.hash='';return u.href}}catch(e){}return ''})();
+const mainReturn=(()=>{try{const u=new URL(linkParams.get('app')||'');if(u.origin==='https://script.google.com'&&!u.username&&!u.password&&u.pathname.startsWith('/macros/s/')&&u.pathname.endsWith('/exec')){u.search='';u.hash='';return u.href}}catch(e){}return 'https://script.google.com/macros/s/AKfycbzhZCuQuwY_Z0_fL14tSU9ZR3A5UT5KLnKBy2-mOdvDj-3dr4mVg5CWcsDkDoIsex7bNA/exec' })();
 function syncNotice(s){$('syncStatus').hidden=false;$('syncStatus').textContent=s}
-function returnToApp(){stop();if(mainReturn){location.replace(mainReturn);return;}try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch(e){}msg('本体アプリのタブを開いてください。')}
+function returnToApp(){syncOnExit();stop();try{if(linked&&window.opener&&!window.opener.closed){window.opener.focus();window.close();setTimeout(()=>location.replace(mainReturn),250);return;}}catch(e){}location.replace(mainReturn);}
 $('backApp').onclick=returnToApp;
-$('backApp').hidden=!linked&&!mainReturn;
+$('backApp').hidden=false;
 function sendParent(type,extra={}){if(linked)window.opener.postMessage({type,nonce:parentNonce,...extra},parentOrigin)}
-function requestLinkedIndex(){
+function cacheCameraIndex(stamp=Date.now()){
+  if(!index)return;
+  try{const x={at:Number(stamp)||Date.now(),m:Array.from(index.m,([n,r])=>[n,[r[0],r[1],'',r[3],r[4],'','',r[7]]]),v:Array.from(index.v),l:Array.from(index.l),q:Array.from(index.q)};localStorage.setItem(CAMERA_CACHE_KEY,JSON.stringify(x));}catch(e){}
+}
+function loadCameraIndex(){
+  try{const x=JSON.parse(localStorage.getItem(CAMERA_CACHE_KEY)||'null');if(!x||!['m','v','l','q'].every(k=>Array.isArray(x[k])))return false;index={m:new Map(x.m),v:new Map(x.v),l:new Map(x.l),q:new Map(x.q)};syncNotice('前回同期 '+formatStamp(x.at)+'：登録 '+index.m.size+'件 / 発行 '+index.q.size+'件');return true;}catch(e){return false;}
+}
+function formatStamp(t){const date=new Date(Number(t));return Number.isFinite(date.getTime())?date.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';}
+function syncOnExit(){
+  if(exitSynced||!index||!acceptSync)return;exitSynced=true;
+  if(linked){try{sendParent('camera-exit',{requestId:syncRequest});}catch(e){}return;}
+  if(memoryToken&&Date.now()+15000<tokenExpires&&!busy&&!syncController){syncData(memoryToken,authGen,true).catch(()=>{syncController=null;});}
+}
+function requestLinkedIndex(force=false){
   if(!linked)return false;
   acceptSync=true;pendingLink=true;const requestId=++syncRequest;updateButtons();
-  syncNotice(index?'最新情報を確認中（読み取りは継続できます）':'本体から情報を取得中…');
+  syncNotice(index?(force?'最新情報を確認中（読み取りは継続できます）':'前回の情報で読み取り可能・本体と接続中'):'本体から情報を取得中…');
   clearTimeout(linkTimer);
   function missed(){if(requestId!==syncRequest||!pendingLink)return;pendingLink=false;updateButtons();syncNotice(index?'最新情報を取得できませんでした。前回の情報で読み取り中。本体に戻って更新できます。':'本体との接続が切れています。「本体に戻る」から開き直してください。');}
-  try{if(!window.opener||window.opener.closed){missed();return true;}sendParent('camera-sync',{requestId});}catch(e){missed();return true;}
+  try{if(!window.opener||window.opener.closed){missed();return true;}sendParent('camera-sync',{requestId,force});}catch(e){missed();return true;}
   linkTimer=setTimeout(missed,7000);return true;
 }
 function closeDetail(){clearTimeout(detailTimer);detailNumber='';$('detailPanel').hidden=true;$('detailPhoto').hidden=true;$('detailPhoto').removeAttribute('src');$('detailStatus').textContent='';}
@@ -167,7 +182,8 @@ window.addEventListener('message',e=>{
   if(d.type==='camera-index'&&acceptSync&&(d.requestId===syncRequest||(!d.requestId&&pendingLink))){
     try{const x=d.index;const next={m:new Map(x.m),v:new Map(x.v),l:new Map(x.l),q:new Map(x.q)};
       const first=!index, n=previous;index=next;busy=false;
-      if(d.fresh!==false){clearTimeout(linkTimer);pendingLink=false;syncNotice('同期済み：登録 '+index.m.size+'件 / 発行 '+index.q.size+'件');}else syncNotice('本体の取得済み情報で読み取り可能・最新情報を確認中');
+      cacheCameraIndex(d.syncedAt||Date.now());
+      if(d.fresh!==false){clearTimeout(linkTimer);pendingLink=false;syncNotice((d.cached?'前回同期 ':'同期済み ')+formatStamp(d.syncedAt||Date.now())+'：登録 '+index.m.size+'件 / 発行 '+index.q.size+'件');}else syncNotice('本体の取得済み情報で読み取り可能・最新情報を確認中');
       if(first){clearResult();updateButtons();$('start').click();}
       else {updateButtons();if(n&&!detailNumber){previous='';show(n);}}
     }catch(e){pendingLink=false;updateButtons();syncNotice('同期データを読み込めませんでした。');}
@@ -182,10 +198,27 @@ window.addEventListener('message',e=>{
 
 
 const canvas = document.createElement('canvas');
-const ctx = canvas.getContext(
-  '2d',
-  {willReadFrequently:true}
-);
+const ctx=canvas.getContext('2d',{willReadFrequently:true});
+let nativeQR=null, scanPass=0;
+try{if(typeof BarcodeDetector==='function')nativeQR=new BarcodeDetector({formats:['qr_code']});}catch(e){}
+function focusContinuously(s){
+  try{const track=s.getVideoTracks()[0];const caps=track?.getCapabilities?.();if(caps?.focusMode?.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});}catch(e){}
+}
+function drawScanRegion(v,wide){
+  const vw=v.videoWidth,vh=v.videoHeight;
+  let sw=vw,sh=vh,sx=0,sy=0;
+  if(!wide){
+    const box=v.getBoundingClientRect(), guide=$('frame').getBoundingClientRect();
+    const scale=Math.max(box.width/vw,box.height/vh)||1;
+    const side=Math.min(vw,vh,Math.max(320,Math.ceil(Math.max(guide.width,guide.height)*1.8/scale)));
+    sw=sh=side;sx=Math.floor((vw-sw)/2);sy=Math.floor((vh-sh)/2);
+  }
+  const scale=Math.min(1,(wide?1280:1050)/Math.max(sw,sh));
+  const w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
+  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+  ctx.drawImage(v,sx,sy,sw,sh,0,0,w,h);
+  return {w,h};
+}
 
 function msg(s){
   $('status').textContent = s;
@@ -202,7 +235,7 @@ function number(v){
 function updateButtons(){
   $('start').disabled = !index || busy || !!stream;
   $('login').disabled = linked && pendingLink;
-  $('login').textContent = linked ? (pendingLink?'同期中…':'最新情報に同期') : (busy?'認証をやり直す':'Google認証・同期');
+  $('login').textContent = linked ? (pendingLink?'接続中…':'最新情報に更新') : (busy?'認証をやり直す':index?'最新情報に更新':'Google認証・同期');
 }
 
 function clearResult(){
@@ -251,7 +284,8 @@ function cancelAuth(){
 function clear(){
   if(linked){acceptSync=false;pendingLink=false;syncRequest++;clearTimeout(linkTimer);$('syncStatus').hidden=true;}
   cancelAuth();
-  index = null;
+  index = null;memoryToken=null;tokenExpires=0;
+  try{localStorage.removeItem(CAMERA_CACHE_KEY)}catch(e){}
   $('manualFallback').hidden=true;
 
   stop();
@@ -278,11 +312,11 @@ function authError(e,a){
   );
 }
 
-async function syncData(token,a){
+async function syncData(token,a,background=false){
 
   if(a !== authGen)return;
 
-  msg('データ同期中…');
+  if(!background)msg('データ同期中…');
 
   syncController = new AbortController();
 
@@ -366,27 +400,21 @@ async function syncData(token,a){
 
   if(a !== authGen)return;
 
-  index = nextIndex;
+  index = nextIndex;cacheCameraIndex();
 
   clearTimeout(authTimer);
   authTimer = null;
   syncController = null;
   busy = false;
 
-  clearResult();
+  if(!background)clearResult();
   updateButtons();
-
-  msg(
-    '同期済み：登録 ' +
-    index.m.size +
-    ' 件 / 発行 ' +
-    index.q.size +
-    ' 件'
-  );
+  syncNotice('同期済み '+formatStamp(Date.now())+'：登録 '+index.m.size+'件 / 発行 '+index.q.size+'件');
+  if(!background){msg('情報取得完了');$('start').click();}
 }
 
 $('login').onclick = ()=>{
-  if(requestLinkedIndex())return;
+  if(requestLinkedIndex(true))return;
 
   if(!window.google?.accounts?.oauth2){
     msg(
@@ -432,7 +460,8 @@ $('login').onclick = ()=>{
           }
 
           try{
-            await syncData(r.access_token,a);
+            memoryToken=r.access_token;tokenExpires=Date.now()+Number(r.expires_in||0)*1000;
+            await syncData(memoryToken,a);
           }catch(e){
             authError(e,a);
           }
@@ -527,8 +556,8 @@ $('start').onclick = async()=>{
       await navigator.mediaDevices.getUserMedia({
         video:{
           facingMode:{ideal:'environment'},
-          width:{ideal:1280},
-          height:{ideal:720}
+          width:{ideal:1920},
+          height:{ideal:1080}
         },
         audio:false
       });
@@ -539,6 +568,8 @@ $('start').onclick = async()=>{
     }
 
     stream = s;
+    focusContinuously(s);
+    scanPass=0;
 
     $('video').srcObject = s;
 
@@ -575,67 +606,31 @@ $('start').onclick = async()=>{
   }
 };
 
-function scan(t){
-
+async function scan(t){
   if(!stream)return;
-
-  const v = $('video');
-
-  if(
-    t-last >= 100 &&
-    v.readyState >= 2 &&
-    v.videoWidth
-  ){
-
-    last = t;
-
-    try{
-
-      const scale = Math.min(
-        1,
-        960 / Math.max(
-          v.videoWidth,
-          v.videoHeight
-        )
-      );
-
-      const w =
-        Math.round(v.videoWidth * scale);
-
-      const h =
-        Math.round(v.videoHeight * scale);
-
-      if(canvas.width !== w)canvas.width = w;
-      if(canvas.height !== h)canvas.height = h;
-
-      ctx.drawImage(v,0,0,w,h);
-
-      const im = ctx.getImageData(0,0,w,h);
-
-      const c = jsQR(
-        im.data,w,h,
-        {inversionAttempts:'dontInvert'}
-      );
-
-      const n =
-        c && /^\d{6}$/.test(c.data.trim())
-        ? number(c.data)
-        : '';
-
-      $('frame').style.borderColor =
-        n ? '#80e7ac' : 'white';
-
-      if(n)show(n);
-
-    }catch(e){
-
-      stop();
-      msg(e.message);
-      return;
+  const g=gen,v=$('video');
+  if(t-last<65||v.readyState<2||!v.videoWidth){raf=requestAnimationFrame(scan);return;}
+  last=t;
+  try{
+    const pass=++scanPass,wide=pass%5===0;
+    const {w,h}=drawScanRegion(v,wide);
+    let n='';
+    if(nativeQR){
+      try{const codes=await nativeQR.detect(canvas);if(g!==gen||!stream)return;
+        for(const code of codes){const raw=String(code.rawValue||'').trim();if(/^\d{6}$/.test(raw)){n=number(raw);break;}}
+      }catch(e){nativeQR=null;}
     }
-  }
-
-  raf = requestAnimationFrame(scan);
+    if(!n&&(!nativeQR||pass%3===0||wide)){
+      const im=ctx.getImageData(0,0,w,h);
+      const code=jsQR(im.data,w,h,{inversionAttempts:wide?'attemptBoth':'dontInvert'});
+      const raw=String(code?.data||'').trim();
+      if(/^\d{6}$/.test(raw))n=number(raw);
+    }
+    if(g!==gen||!stream)return;
+    $('frame').style.borderColor=n?'#80e7ac':'white';
+    if(n)show(n);
+  }catch(e){if(g===gen){stop();msg(e.message);return;}}
+  if(g===gen&&stream)raf=requestAnimationFrame(scan);
 }
 
 $('stop').onclick = ()=>{
@@ -656,26 +651,18 @@ $('logout').onclick = ()=>{
 // ページ移動時はカメラだけ停止する。
 // Google認証や同期データは明示的に消去しない。
 
-window.addEventListener('pagehide',()=>{
-  stop();
+window.addEventListener('pagehide',()=>{stop();syncOnExit();});
+window.addEventListener('pageshow',()=>{updateButtons();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(stream){stop();msg('カメラ停止中・再起動してください');}
+    syncOnExit();
+  }else{exitSynced=false;}
 });
-
-window.addEventListener('pageshow',()=>{
-  updateButtons();
-});
-
-document.addEventListener(
-  'visibilitychange',
-  ()=>{
-    if(document.hidden && stream){
-      stop();
-      msg('カメラ停止中・再起動してください');
-    }
-  }
-);
-
+const cachedAtLaunch=loadCameraIndex();
 updateButtons();
-if(linked)requestLinkedIndex();
+if(cachedAtLaunch){msg('前回の情報で読み取り準備完了');$('start').click();}
+if(linked)requestLinkedIndex(false);
 
 </script>
 </body>
