@@ -28,7 +28,7 @@ const message=s=>{$('status').textContent=s};
 let destination=null;
 try {
  const candidate=new URL(new URLSearchParams(location.hash.slice(1)).get('return')||'');
- if(candidate.protocol==='https:'&&candidate.hostname==='script.google.com'&&!candidate.port&&!candidate.username&&!candidate.password&&/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(candidate.pathname)){
+ if(candidate.protocol==='https:'&&!candidate.port&&!candidate.username&&!candidate.password&&((candidate.hostname==='script.google.com'&&/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(candidate.pathname))||(candidate.origin==='https://onepercentkabu-maker.github.io'&&candidate.pathname==='/1percent-mold-camera/app.html'))){
   candidate.search='';candidate.hash='';destination=candidate;$('back').href=destination.href;
  }
 }catch(e){}
