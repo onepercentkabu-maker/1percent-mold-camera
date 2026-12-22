@@ -122,7 +122,7 @@ p{margin:8px 0}
   <div id="detailPanel" hidden style="padding:8px 0"><p id="detailStatus" role="status"></p><img id="detailPhoto" alt="商品写真" hidden style="max-width:100%;max-height:240px;object-fit:contain;border-radius:8px"><button id="detailClose" style="width:100%;margin:12px 0">閉じて読み取りを再開</button></div>
 </section>
 
-<div id="version">CAMERA V2.7</div>
+<div id="version">CAMERA V2.8</div>
 
 <script>
 'use strict';
@@ -143,9 +143,9 @@ try{localStorage.removeItem('1percent-camera-index-v25')}catch(e){}
 const CAMERA_CACHE_KEY='1percent-camera-index-v25';
 const linkParams=new URLSearchParams(location.hash.slice(1));
 const parentOrigin=linkParams.get('origin')||'', parentNonce=linkParams.get('nonce')||'';
-const linked=(()=>{try{const u=new URL(parentOrigin);return u.origin===parentOrigin&&u.protocol==='https:'&&!u.port&&u.hostname.endsWith('-script.googleusercontent.com')&&/^[a-f0-9]{32}$/.test(parentNonce)&&!!window.opener}catch(e){return false}})();
+const linked=(()=>{try{const u=new URL(parentOrigin);return u.origin===parentOrigin&&u.protocol==='https:'&&!u.port&&(u.hostname.endsWith('-script.googleusercontent.com')||u.origin==='https://onepercentkabu-maker.github.io')&&/^[a-f0-9]{32}$/.test(parentNonce)&&!!window.opener}catch(e){return false}})();
 let pendingLink=false, linkTimer=null, detailTimer=null, detailNumber='', syncRequest=0, acceptSync=true;
-const mainReturn=(()=>{try{const u=new URL(linkParams.get('app')||'');if(u.origin==='https://script.google.com'&&!u.username&&!u.password&&u.pathname.startsWith('/macros/s/')&&u.pathname.endsWith('/exec')){u.search='';u.hash='';return u.href}}catch(e){}return 'https://script.google.com/macros/s/AKfycbzhZCuQuwY_Z0_fL14tSU9ZR3A5UT5KLnKBy2-mOdvDj-3dr4mVg5CWcsDkDoIsex7bNA/exec' })();
+const mainReturn=(()=>{try{const u=new URL(linkParams.get('app')||'');if(!u.username&&!u.password&&((u.origin==='https://script.google.com'&&u.pathname.startsWith('/macros/s/')&&u.pathname.endsWith('/exec'))||(u.origin==='https://onepercentkabu-maker.github.io'&&u.pathname==='/1percent-mold-camera/app.html'))){u.search='';u.hash='';return u.href}}catch(e){}return 'https://onepercentkabu-maker.github.io/1percent-mold-camera/app.html' })();
 function syncNotice(s){$('syncStatus').hidden=false;$('syncStatus').textContent=s}
 function returnToApp(){syncOnExit();stop();try{if(linked&&window.opener&&!window.opener.closed){window.opener.focus();window.close();setTimeout(()=>location.replace(mainReturn),250);return;}}catch(e){}location.replace(mainReturn);}
 $('backApp').onclick=returnToApp;
