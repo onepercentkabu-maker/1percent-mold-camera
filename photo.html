@@ -7,7 +7,7 @@
 const el=id=>document.getElementById(id);
 const q=new URLSearchParams(location.hash.slice(1));
 const origin=q.get('origin')||'', nonce=q.get('nonce')||'';
-const linked=(()=>{try{const u=new URL(origin);return u.origin===origin&&u.protocol==='https:'&&!u.port&&u.hostname.endsWith('-script.googleusercontent.com')&&/^[a-f0-9]{32}$/.test(nonce)&&!!window.opener}catch(e){return false}})();
+const linked=(()=>{try{const u=new URL(origin);return u.origin===origin&&u.protocol==='https:'&&!u.port&&(u.hostname.endsWith('-script.googleusercontent.com')||u.origin==='https://onepercentkabu-maker.github.io')&&/^[a-f0-9]{32}$/.test(nonce)&&!!window.opener}catch(e){return false}})();
 let stream=null, photo='', busy=false, starting=false, generation=0;
 function status(s){el('status').textContent=s}
 function send(type,data){if(linked)window.opener.postMessage({type,nonce,...data},origin)}
