@@ -686,8 +686,9 @@ footer {
     <div><label for="moldCarat">石目（任意）</label><div style="display:flex;align-items:center;gap:6px"><input id="moldCarat" inputmode="decimal" maxlength="20" placeholder="例：0.30" style="min-width:0;flex:1"><span>Ct</span></div></div>
   </div>
 
-  <label>業者名</label>
-  <input id="moldVendor" readonly>
+  <label for="moldRingSize">リングサイズ（任意）</label><div style="display:flex;align-items:center;gap:6px"><input id="moldRingSize" inputmode="decimal" maxlength="20" placeholder="例：12.5" style="min-width:0;flex:1"><span>号</span></div>
+  <label for="moldVendor">業者名</label>
+  <select id="moldVendor" onchange="el('moldColor').style.backgroundColor=(vendorMap[this.value]||{}).color||'#ffffff'"></select>
 
   <label>管理票の色</label>
   <div id="moldColor" class="color-box"></div>
@@ -1007,7 +1008,12 @@ let editingLocation = null;
 let detailOrigin = 'scan';
 let detailToken = 0;
 
-let newPhotoData = '';
+let newPhotoData = '', newThumbData = '', initialMoldVendor = '';
+const pageThumbCache=new Map(), pageThumbPending=new Map();
+function confirmationThumbFromImage(image){const c=document.createElement('canvas');for(const max of [320,256,200,160]){const scale=Math.min(1,max/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));c.width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));c.height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(image,0,0,c.width,c.height);const p=c.toDataURL('image/jpeg',.67);if(p.length<=36000)return p;}throw Error('確認用画像を作成できませんでした');}
+function makeConfirmationThumb(photo){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>{try{resolve(confirmationThumbFromImage(i))}catch(e){reject(e)}};i.onerror=()=>reject(Error('写真の読み込みに失敗しました'));i.src=photo;});}
+function fetchConfirmationThumb(n){if(pageThumbCache.has(n))return Promise.resolve(pageThumbCache.get(n));if(pageThumbPending.has(n))return pageThumbPending.get(n);const epoch=authEpoch;const p=new Promise((resolve,reject)=>authRpc('getMoldThumbnail',[n],resolve,reject)).then(async d=>{if(!d||d.photoError)throw Error('保存済み写真を取得できませんでした');let photo=d.photo||'';if(photo&&(d.needsResize||photo.length>36000)){photo=await makeConfirmationThumb(photo);if(d.revision&&epoch===authEpoch)authRpc('storeMoldThumbnail',[n,d.revision,photo],()=>{},()=>{});}if(epoch!==authEpoch)throw Error('AUTH_REQUIRED');if(photo){pageThumbCache.set(n,{photo});if(pageThumbCache.size>16)pageThumbCache.delete(pageThumbCache.keys().next().value);}return {photo};});pageThumbPending.set(n,p);const clear=()=>{if(pageThumbPending.get(n)===p)pageThumbPending.delete(n)};p.then(clear,clear);return p;}
+
 let photoLoading = false;
 let photoToken = 0;
 
@@ -1112,6 +1118,7 @@ function storeIndex() {
 }
 function applyIndex(data,fromCache=false) {
   if(!validCachedIndex(data))throw new Error('商品情報の形式が不正です');
+  if(!fromCache)pageThumbCache.clear();
   scanIndex=data;
   renderMasters({vendors:data.vendors,locations:data.locations});
   if(!fromCache)storeIndex();
@@ -1604,6 +1611,9 @@ function renderMasters(data) {
     locationMap[item.id] = item.name;
   });
 
+  const currentVendor=el('moldVendor').value;
+  fillSelect('moldVendor',data.vendors,'業者を選択');
+  if(currentVendor&&vendorMap[currentVendor])el('moldVendor').value=currentVendor;
   fillSelect('qrVendor',data.vendors,'業者を選択');
 
   fillSelect('moldLocation',data.locations,'保管場所を選択');
@@ -1782,13 +1792,14 @@ function openMold(value,origin) {
     el('scanMessage').textContent = '詳細読み込み中...';
   }
 
-  callServer('getMold',[number],data => {
+  callServer('getMoldSummary',[number],data => {
     if (token !== detailToken) return;
+    if(!data.found){alert(data.message||'未発行のQRコードです');return;}
 
     currentNumber = data.number;
 
     photoToken++;
-    newPhotoData = '';
+    newPhotoData = ''; newThumbData = '';
     photoLoading = false;
 
     el('moldTitle').textContent = 'No. ' + data.number;
@@ -1800,7 +1811,9 @@ function openMold(value,origin) {
     el('moldCategory').value = data.category || '';
     el('moldSizeMm').value = data.sizeMm || '';
     el('moldCarat').value = data.carat || '';
-    el('moldVendor').value = data.vendorName;
+    el('moldRingSize').value = data.ringSize || '';
+    initialMoldVendor=data.vendorId;
+    el('moldVendor').value = data.vendorId;
 
     el('moldColor').style.backgroundColor =
       data.color || '#ffffff';
@@ -1815,17 +1828,10 @@ function openMold(value,origin) {
         ' ／ 更新：' + data.updatedAt
       : '';
 
-    el('photoNotice').textContent = data.photoError
-      ? '保存済み写真を取得できませんでした'
-      : '';
-
-    if (data.photo) {
-      el('preview').src = data.photo;
-      el('preview').classList.remove('hidden');
-    } else {
-      el('preview').removeAttribute('src');
-      el('preview').classList.add('hidden');
-    }
+    el('photoNotice').textContent = data.hasPhoto ? '写真を読み込み中…' : '';
+    el('preview').removeAttribute('src'); el('preview').classList.add('hidden');
+    const pt=photoToken;
+    if(data.hasPhoto)fetchConfirmationThumb(number).then(x=>{if(token!==detailToken||pt!==photoToken||currentScreen!=='mold')return;if(x.photo){el('preview').src=x.photo;el('preview').classList.remove('hidden');el('photoNotice').textContent='';}else el('photoNotice').textContent='写真がありません';}).catch(e=>{if(token===detailToken&&pt===photoToken&&currentScreen==='mold')el('photoNotice').textContent='写真を取得できませんでした';});
 
     showScreen('mold');
 
@@ -1856,7 +1862,7 @@ function previewPhoto(input) {
   const token = ++photoToken;
 
   photoLoading = true;
-  newPhotoData = '';
+  newPhotoData = ''; newThumbData = '';
 
   const reader = new FileReader();
 
@@ -1897,7 +1903,8 @@ function previewPhoto(input) {
 
         newPhotoData = canvas.toDataURL('image/jpeg',.85);
 
-        el('preview').src = newPhotoData;
+        newThumbData=confirmationThumbFromImage(image);
+        el('preview').src = newThumbData;
         el('preview').classList.remove('hidden');
 
         el('photoNotice').textContent = '新しい写真を選択しました';
@@ -1934,22 +1941,22 @@ function normalizeMoldKeyword(value) {
 }
 function moldKeywordMatch(item, keyword) {
   const normalize = normalizeMoldKeyword;
-  const query = normalize(keyword).replace(/(\d+(?:\.\d+)?|\.\d+)\s*(mm|ct)/g,' $1$2 ').trim();
+  const query = normalize(keyword).replace(/(\d+(?:\.\d+)?|\.\d+)\s*(mm|ct|号)/g,' $1$2 ').trim();
   if (!query) return true;
   const tokens = query.split(/\s+/).filter(Boolean);
-  const text = normalize([item.number,item.productName,item.vendorName,item.locationName,item.memo,item.category,item.sizeMm && item.sizeMm+'mm',item.carat && item.carat+'Ct'].filter(Boolean).join(' '));
+  const text = normalize([item.number,item.productName,item.vendorName,item.locationName,item.memo,item.category,item.sizeMm && item.sizeMm+'mm',item.carat && item.carat+'Ct',item.ringSize && item.ringSize+'号'].filter(Boolean).join(' '));
   const typedText = normalize([item.productName,item.memo].filter(Boolean).join(' '));
   return tokens.every(token=>{
-    const match = token.match(/^(\d+(?:\.\d+)?|\.\d+)(mm|ct)$/);
+    const match = token.match(/^(\d+(?:\.\d+)?|\.\d+)(mm|ct|号)$/);
     if (!match) return text.includes(token);
-    const value = match[2]==='mm' ? item.sizeMm : item.carat;
+    const value = match[2]==='mm' ? item.sizeMm : match[2]==='ct' ? item.carat : item.ringSize;
     if (value != null && String(value).trim() !== '') return Number(value)===Number(match[1]);
-    const legacy = typedText.matchAll(/(\d+(?:\.\d+)?|\.\d+)\s*(mm|ct)/g);
+    const legacy = typedText.matchAll(/(\d+(?:\.\d+)?|\.\d+)\s*(mm|ct|号)/g);
     return Array.from(legacy).some(m=>m[2]===match[2] && Number(m[1])===Number(match[1]));
   });
 }
-function moldSpecs(category,sizeMm,carat) {
-  return [category,sizeMm !== '' && sizeMm != null ? sizeMm+'mm' : '',carat !== '' && carat != null ? carat+'Ct' : ''].filter(Boolean).join(' / ');
+function moldSpecs(category,sizeMm,carat,ringSize) {
+  return [category,sizeMm !== '' && sizeMm != null ? sizeMm+'mm' : '',carat !== '' && carat != null ? carat+'Ct' : '',ringSize!==''&&ringSize!=null?ringSize+'号':''].filter(Boolean).join(' / ');
 }
 
 function saveMoldInfo() {
@@ -1971,24 +1978,28 @@ function saveMoldInfo() {
     return;
   }
 
-  let sizeMm, carat;
+  let sizeMm, carat, ringSize;
   try {
     sizeMm = optionalMoldDecimal(el('moldSizeMm').value,'サイズ');
     carat = optionalMoldDecimal(el('moldCarat').value,'石目');
+    ringSize = optionalMoldDecimal(el('moldRingSize').value,'リングサイズ');
   } catch (error) { alert(error.message); return; }
+  const vendorId=el('moldVendor').value;
+  if(!vendorId||!vendorMap[vendorId]){alert('業者を選択してください');return;}
+  if(initialMoldVendor!==vendorId&&!confirm('業者を変更します。既に印刷済みのQR管理票の色は変わりません。続けますか？'))return;
   const data = {
     number: currentNumber,
     productName,
-    category: el('moldCategory').value, sizeMm, carat,
+    category: el('moldCategory').value, sizeMm, carat, ringSize, vendorId,
     locationId,
     memo: el('memo').value,
-    photoData: newPhotoData
+    photoData: newPhotoData, thumbnailData: newThumbData
   };
 
   const token = detailToken;
 
   callServer('saveMold',[data],result => {
-    dataRevision++;
+    dataRevision++; pageThumbCache.delete(currentNumber);
 
     // 保存成功後、端末内データにも即時反映
 
@@ -2001,7 +2012,7 @@ function saveMoldInfo() {
         s.productName,
         s.locationId,
         s.memo,
-        s.hasPhoto, s.category || '', s.sizeMm || '', s.carat || ''
+        s.hasPhoto, s.category || '', s.sizeMm || '', s.carat || '', s.ringSize || ''
       ];
     }
 
@@ -2051,7 +2062,7 @@ function searchMolds() {
       locationName: locationMap[p[1]] || '',
       memo: p[2],
       hasPhoto: p[3],
-      category: p[4] || '', sizeMm: p[5] || '', carat: p[6] || ''
+      category: p[4] || '', sizeMm: p[5] || '', carat: p[6] || '', ringSize: p[7] || ''
     };
 
     if (moldKeywordMatch(item,keyword)) {
@@ -2083,7 +2094,7 @@ function searchMolds() {
 
     [
       'No. ' + item.number,
-      moldSpecs(item.category,item.sizeMm,item.carat),
+      moldSpecs(item.category,item.sizeMm,item.carat,item.ringSize),
       '業者：' + item.vendorName,
       '保管場所：' + item.locationName,
       '写真：' + (item.hasPhoto ? 'あり' : 'なし'),
@@ -2378,7 +2389,7 @@ function listDate(){const f=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Toky
 function pdfPause(){return new Promise(resolve=>setTimeout(resolve,0))}
 async function createVendorPdf(){
  const vendorId=el('listVendor').value;if(!vendorId){alert('業者を選択してください');return}const button=el('vendorPdfButton');button.disabled=true;el('vendorPdfLinks').classList.add('hidden');el('vendorPdfPreview').classList.add('hidden');el('vendorPdfStatus').textContent='最新の商品情報を取得中…';
- try{if(typeof QRCode==='undefined')throw Error('QR生成機能を読み込めませんでした');const data=await freshScanIndex();const vendor=data.vendors.find(v=>v.id===vendorId);if(!vendor)throw Error('業者が見つかりません');const loc=Object.fromEntries(data.locations.map(v=>[v.id,v.name]));const items=Object.entries(data.products||{}).filter(([n])=>data.issued[n]===vendorId).sort((a,b)=>a[0].localeCompare(b[0]));if(!items.length){el('vendorPdfStatus').textContent='登録済みの商品がありません。';return}const measure=pdfCanvas(210,297);const col=[10,34,56,108,140,200],size=3.3,line=4.3;const rows=[];for(const [n,p] of items){const lists=[pdfWrap(measure.x,[p[0]||'未設定',moldSpecs(p[4],p[5],p[6])].filter(Boolean).join('\n'),col[3]-col[2]-4,size),pdfWrap(measure.x,loc[p[1]]||'未設定',col[4]-col[3]-4,size),pdfWrap(measure.x,p[2]||'',col[5]-col[4]-4,size)];const max=Math.max(...lists.map(a=>a.length));for(let k=0;k<max;k+=47){const t=lists.map(a=>a.slice(k,k+47));rows.push({n,t,cont:k>0,h:Math.max(25,Math.max(...t.map(a=>a.length))*line+6)})}}measure.c.width=1;measure.c.height=1;
+ try{if(typeof QRCode==='undefined')throw Error('QR生成機能を読み込めませんでした');const data=await freshScanIndex();const vendor=data.vendors.find(v=>v.id===vendorId);if(!vendor)throw Error('業者が見つかりません');const loc=Object.fromEntries(data.locations.map(v=>[v.id,v.name]));const items=Object.entries(data.products||{}).filter(([n])=>data.issued[n]===vendorId).sort((a,b)=>a[0].localeCompare(b[0]));if(!items.length){el('vendorPdfStatus').textContent='登録済みの商品がありません。';return}const measure=pdfCanvas(210,297);const col=[10,34,56,108,140,200],size=3.3,line=4.3;const rows=[];for(const [n,p] of items){const lists=[pdfWrap(measure.x,[p[0]||'未設定',moldSpecs(p[4],p[5],p[6],p[7])].filter(Boolean).join('\n'),col[3]-col[2]-4,size),pdfWrap(measure.x,loc[p[1]]||'未設定',col[4]-col[3]-4,size),pdfWrap(measure.x,p[2]||'',col[5]-col[4]-4,size)];const max=Math.max(...lists.map(a=>a.length));for(let k=0;k<max;k+=47){const t=lists.map(a=>a.slice(k,k+47));rows.push({n,t,cont:k>0,h:Math.max(25,Math.max(...t.map(a=>a.length))*line+6)})}}measure.c.width=1;measure.c.height=1;
  const groups=[];let g=[],height=0;for(const r of rows){if(g.length&&height+r.h>239){groups.push(g);g=[];height=0}g.push(r);height+=r.h}if(g.length)groups.push(g);
  const pages=[];const date=listDate();for(let i=0;i<groups.length;i++){el('vendorPdfStatus').textContent='PDFを作成中 '+(i+1)+' / '+groups.length+'ページ';const p=pdfCanvas(210,297),x=p.x;pdfText(x,'1PERCENT MOLD ARCHIVE',10,9,3.5,true);pdfText(x,'業者別 ゴム型保管一覧',10,16,6,true);pdfText(x,vendor.name,10,25,4.3,true);pdfText(x,'登録 '+items.length+'件　作成 '+date,10,34,3.3,false,'#526775');x.fillStyle='#e7edf0';x.fillRect(10,42,190,9);['QRコード','管理番号','商品名','保管場所','備考'].forEach((v,j)=>pdfText(x,v,col[j]+2,44,3.2,true));let y=51;for(const [j,r] of groups[i].entries()){if(j%2){x.fillStyle='#f6f8f9';x.fillRect(10,y,190,r.h)}x.fillStyle='#fff';x.fillRect(10,y,24,r.h);if(!r.cont)drawPdfQR(x,r.n,14,y+4,16);pdfText(x,r.n,36,y+4,3.2,true);if(r.cont)pdfText(x,'続き',36,y+9,2.8,false);r.t.forEach((a,z)=>a.forEach((t,k)=>pdfText(x,t,col[z+2]+2,y+3+k*line,size)));x.strokeStyle='#c7d1d7';x.lineWidth=.18;for(const v of col){x.beginPath();x.moveTo(v,y);x.lineTo(v,y+r.h);x.stroke()}x.beginPath();x.moveTo(10,y+r.h);x.lineTo(200,y+r.h);x.stroke();y+=r.h}pdfText(x,(i+1)+' / '+groups.length+' ページ',176,291,2.8);if(i===0){el('vendorPdfPreview').src=p.c.toDataURL('image/jpeg',.85);el('vendorPdfPreview').classList.remove('hidden')}pages.push(await jpegPdfPage(p));p.c.width=1;p.c.height=1;await pdfPause()}
  const name=pdfFileName(vendor.name)+'_ゴム型保管一覧_'+date.replace(/\//g,'-')+'.pdf';setPdfLinks('vendorPdf',makePdf(pages),name);el('vendorPdfStatus').textContent=items.length+'件・A4 '+groups.length+'ページ。PDFを開いて印刷または保存してください。';
@@ -2412,7 +2423,7 @@ function openFastCamera(){
   if(!authSession)return;
   if(fastWindow&&!fastWindow.closed){try{fastWindow.close()}catch(e){}}
   fastNonce=makeCameraNonce();fastWaiting=false;fastRequestId=0;
-  fastWindow=window.open(CAMERA_BASE+'?v=28'+cameraFragment(fastNonce)+'&app='+encodeURIComponent('https://onepercentkabu-maker.github.io/1percent-mold-camera/app.html'),'_blank');
+  fastWindow=window.open(CAMERA_BASE+'?v=29'+cameraFragment(fastNonce)+'&app='+encodeURIComponent('https://onepercentkabu-maker.github.io/1percent-mold-camera/app.html'),'_blank');
   if(!fastWindow)alert('ブラウザでポップアップを許可し、再度お試しください。');
 }
 function sendFastIndex(fresh=true,cached=false){
@@ -2420,7 +2431,7 @@ function sendFastIndex(fresh=true,cached=false){
   const s=scanIndex;
   const index={
     q:Object.entries(s.issued||{}).map(([n,v])=>[n,[n,v]]),
-    m:Object.entries(s.products||{}).map(([n,p])=>[n,[n,s.issued[n]||'',p[3],p[1],p[2],'','',p[0],p[4],p[5],p[6]]]),
+    m:Object.entries(s.products||{}).map(([n,p])=>[n,[n,s.issued[n]||'',p[3],p[1],p[2],'','',p[0],p[4],p[5],p[6],p[7]]]),
     v:(s.vendors||[]).map(v=>[v.id,[v.id,v.name,v.color]]),
     l:(s.locations||[]).map(l=>[l.id,[l.id,l.name]])
   };
@@ -2452,18 +2463,18 @@ window.addEventListener('message',event=>{
     if(d.type==='camera-exit'){
       if(!exitSyncAttempted){fastWaiting=true;fastRequestId=Number(d.requestId)||0;syncAtExit();}
     }
-    if(d.type==='camera-detail-request'){
-      const n=String(d.number||'');
-      if(!scanIndex||!scanIndex.products[n]||!/^\d{6}$/.test(n))return;
-      const w=fastWindow,key=fastNonce;
-      google.script.run.withSuccessHandler(data=>{if(w===fastWindow&&key===fastNonce&&!w.closed)w.postMessage({type:'camera-detail',nonce:key,number:n,photo:data.photo||'',error:data.photoError?'保存済み写真を取得できませんでした':''},CAMERA_ORIGIN)}).withFailureHandler(error=>{if(authHandleError(error))return;if(w===fastWindow&&key===fastNonce&&!w.closed)w.postMessage({type:'camera-detail',nonce:key,number:n,error:error.message||String(error)},CAMERA_ORIGIN)}).archiveApi(authToken,'getMoldThumbnail',[n]);
+    if(d.type==='camera-prefetch'||d.type==='camera-detail-request'){
+      const n=String(d.number||'');if(!scanIndex||!scanIndex.products[n]||!/^\d{6}$/.test(n))return;
+      const w=fastWindow,key=fastNonce;const promise=fetchConfirmationThumb(n);
+      if(d.type==='camera-prefetch'){promise.catch(()=>{});return;}
+      promise.then(data=>{if(w===fastWindow&&key===fastNonce&&!w.closed)w.postMessage({type:'camera-detail',nonce:key,number:n,photo:data.photo||''},CAMERA_ORIGIN)}).catch(error=>{if(w===fastWindow&&key===fastNonce&&!w.closed)w.postMessage({type:'camera-detail',nonce:key,number:n,error:error.message||String(error)},CAMERA_ORIGIN)});
     }
   }
   if(event.source!==photoWindow||d.nonce!==photoNonce||photoDetailToken!==detailToken||currentScreen!=='mold')return;
   if(d.type==='photo-ready'){el('photoNotice').textContent='商品写真を撮影してください。';return;}
   if(d.type==='photo-cancel'){closePhotoWindow();el('photoNotice').textContent='撮影をキャンセルしました。';return;}
   if(d.type==='photo-result'&&typeof d.photo==='string'&&d.photo.startsWith('data:image/jpeg;base64,')&&d.photo.length<8000000){
-    photoToken++;photoLoading=false;newPhotoData=d.photo;el('preview').src=newPhotoData;el('preview').classList.remove('hidden');el('photoNotice').textContent='撮影した写真をセットしました。保存を押してください。';
+    const pt=++photoToken;photoLoading=true;newPhotoData=d.photo;newThumbData='';el('photoNotice').textContent='確認用画像を準備中…';makeConfirmationThumb(d.photo).then(p=>{if(pt!==photoToken)return;newThumbData=p;el('preview').src=p;el('preview').classList.remove('hidden');el('photoNotice').textContent='撮影した写真をセットしました。保存を押してください。';}).catch(()=>{if(pt===photoToken)el('photoNotice').textContent='確認用画像の作成に失敗しました。元写真は保存できます。';}).finally(()=>{if(pt===photoToken)photoLoading=false;});
     photoWindow.postMessage({type:'photo-accepted',nonce:photoNonce},CAMERA_ORIGIN);clearInterval(photoWatch);photoWatch=null;photoWindow=null;photoNonce='';
   }
 });
@@ -2499,7 +2510,7 @@ if (typeof google !== 'undefined' && google.script && google.script.url) {
 function authNotice(x){el('authNotice').textContent=x;}
 function authHandleError(e){if(!String(e?.message||e).includes('AUTH_REQUIRED'))return false;authClear('ログインの有効期限が切れました。確認コードで再ログインしてください。');return true;}
 function authRpc(method,args,ok,fail){const epoch=authEpoch;if(!authSession){if(fail)fail(new Error('AUTH_REQUIRED'));return;}google.script.run.withSuccessHandler(x=>{if(epoch===authEpoch)ok(x)}).withFailureHandler(e=>{if(epoch===authEpoch){authHandleError(e);if(fail)fail(e);}}).archiveApi(authToken,method,args);}
-function authClear(message){authEpoch++;authChecking=false;authToken='';authSession=null;dataRevision++;scanIndex=null;try{localStorage.removeItem(AUTH_STORAGE_KEY);localStorage.removeItem(INDEX_CACHE_KEY);}catch(e){}try{if(fastWindow&&!fastWindow.closed){fastWindow.postMessage({type:'camera-auth-ended',nonce:fastNonce},CAMERA_ORIGIN);fastWindow.close();}}catch(e){}fastWindow=null;fastNonce='';fastWaiting=false;el('authCode').value='';el('codeBox').classList.add('hidden');el('authRetry').classList.add('hidden');el('authEmail').disabled=false;el('sendCode').disabled=false;el('verifyCode').disabled=false;showScreen('authScreen');el('status').textContent='ログインが必要です';authNotice(message);}
+function authClear(message){pageThumbCache.clear();pageThumbPending.clear();authEpoch++;authChecking=false;authToken='';authSession=null;dataRevision++;scanIndex=null;try{localStorage.removeItem(AUTH_STORAGE_KEY);localStorage.removeItem(INDEX_CACHE_KEY);}catch(e){}try{if(fastWindow&&!fastWindow.closed){fastWindow.postMessage({type:'camera-auth-ended',nonce:fastNonce},CAMERA_ORIGIN);fastWindow.close();}}catch(e){}fastWindow=null;fastNonce='';fastWaiting=false;el('authCode').value='';el('codeBox').classList.add('hidden');el('authRetry').classList.add('hidden');el('authEmail').disabled=false;el('sendCode').disabled=false;el('verifyCode').disabled=false;showScreen('authScreen');el('status').textContent='ログインが必要です';authNotice(message);}
 function authReady(s,token){authEpoch++;authToken=token;authSession={email:s.email,admin:!!s.admin};INDEX_CACHE_KEY='1percent-mold-archive-index-v2:'+s.email;try{localStorage.setItem(AUTH_STORAGE_KEY,token);}catch(e){}el('authCode').value='';el('signedAccount').textContent='ログイン中：'+s.email;el('memberTile').classList.toggle('hidden',!s.admin);el('status').textContent='ログイン済み';exitSyncAttempted=false;showScreen('home');activateArchive();}
 function authBoot(){try{localStorage.removeItem('1percent-mold-archive-index-v1');authToken=localStorage.getItem(AUTH_STORAGE_KEY)||'';}catch(e){}if(!authToken){authNotice('許可されたメールアドレスでログイン');return;}const t=authToken,epoch=++authEpoch;let done=false;authNotice('保存済みログインを確認中…');el('sendCode').disabled=true;el('authRetry').classList.add('hidden');const failed=e=>{if(done||epoch!==authEpoch)return;done=true;clearTimeout(timer);if(authHandleError(e))return;authNotice('通信できませんでした。再確認してください。');el('sendCode').disabled=false;el('authRetry').classList.remove('hidden');};const timer=setTimeout(()=>failed(new Error('通信待ち')),15000);google.script.run.withSuccessHandler(s=>{if(done||epoch!==authEpoch)return;done=true;clearTimeout(timer);el('sendCode').disabled=false;authReady(s,t);}).withFailureHandler(failed).archiveApi(t,'sessionInfo',[]);}
 function authSend(){const e=el('authEmail').value.trim();if(!e||!el('authEmail').validity.valid){authNotice('メールアドレスを入力してください');return;}const epoch=++authEpoch;el('sendCode').disabled=true;authNotice('確認コードを発行中…');google.script.run.withSuccessHandler(()=>{if(epoch!==authEpoch)return;el('sendCode').disabled=false;el('codeBox').classList.remove('hidden');authNotice('許可済みのアドレスの場合、確認コードが届きます。届かない場合は管理者にご確認ください。');el('authCode').focus();}).withFailureHandler(e=>{if(epoch!==authEpoch)return;el('sendCode').disabled=false;authNotice(e.message||'送信できませんでした');}).requestArchiveCode(e);}
@@ -2510,7 +2521,7 @@ function authRenderMembers(rows){const list=el('membersList');list.replaceChildr
 function authMembers(){if(!authSession?.admin)return;showScreen('membersScreen');el('membersNotice').textContent='読み込み中…';authRpc('listAllowed',[],authRenderMembers,e=>el('membersNotice').textContent=e.message);}
 function authMemberSave(){const e=el('memberEmail').value.trim();if(!e||!el('memberEmail').validity.valid){el('membersNotice').textContent='正しいメールを入力してください';return;}el('memberAdd').disabled=true;authRpc('addAllowed',[e],r=>{el('memberAdd').disabled=false;el('memberEmail').value='';authRenderMembers(r)},err=>{el('memberAdd').disabled=false;el('membersNotice').textContent=err.message});}
 authBoot();
-checkArchiveConnection();
+try{if(!localStorage.getItem(AUTH_STORAGE_KEY))checkArchiveConnection();}catch(e){checkArchiveConnection();}
 </script>
 
 </body>
