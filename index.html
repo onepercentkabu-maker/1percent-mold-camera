@@ -122,7 +122,7 @@ p{margin:8px 0}
   <div id="detailPanel" hidden style="padding:8px 0"><p id="detailStatus" role="status"></p><img id="detailPhoto" alt="商品写真" hidden style="max-width:100%;max-height:240px;object-fit:contain;border-radius:8px"><button id="detailClose" style="width:100%;margin:12px 0">閉じて読み取りを再開</button></div>
 </section>
 
-<div id="version">CAMERA V2.8</div>
+<div id="version">CAMERA V2.9</div>
 
 <script>
 'use strict';
@@ -139,6 +139,7 @@ let previous = '';
 let busy = false;
 let exitSynced=false;
 const thumbCache=new Map();
+let prefetchTimer=null;
 try{localStorage.removeItem('1percent-camera-index-v25')}catch(e){}
 const CAMERA_CACHE_KEY='1percent-camera-index-v25';
 const linkParams=new URLSearchParams(location.hash.slice(1));
@@ -227,6 +228,7 @@ function updateButtons(){
 }
 
 function clearResult(){
+  clearTimeout(prefetchTimer);
   closeDetail(); $('detail').hidden=true;
   previous = '';
   $('number').textContent = '------';
@@ -240,6 +242,7 @@ function clearResult(){
 }
 
 function stop(){
+  clearTimeout(prefetchTimer);
   gen++;
   cancelAnimationFrame(raf);
 
@@ -259,6 +262,7 @@ $('login').onclick=()=>{if(!requestLinkedIndex(true))returnToApp();};
 function show(n){
 
   if(!index || previous === n)return;
+  clearTimeout(prefetchTimer);
 
   closeDetail();
   previous = n;
@@ -280,7 +284,7 @@ function show(n){
 
   $('vendor').textContent =
     q ? '業者：'+(v?.[1] || '業者不明') : '';
-  $('spec').textContent=m?[m[8],m[9]!==''&&m[9]!=null?m[9]+' mm':'',m[10]!==''&&m[10]!=null?m[10]+' Ct':''].filter(Boolean).join('　') : '';
+  $('spec').textContent=m?[m[8],m[9]!==''&&m[9]!=null?m[9]+' mm':'',m[10]!==''&&m[10]!=null?m[10]+' Ct':'',m[11]!==''&&m[11]!=null?m[11]+' 号':''].filter(Boolean).join('　') : '';
 
   $('location').textContent =
     m ? '保管場所：'+(l?.[1] || '未設定') : '';
@@ -292,6 +296,7 @@ function show(n){
     /^#[0-9a-f]{6}$/i.test(v?.[2] || '')
     ? v[2]
     : '#627383';
+  if(m?.[2]&&linked&&!thumbCache.has(n))prefetchTimer=setTimeout(()=>{if(previous===n&&index?.m.get(n)?.[2])sendParent('camera-prefetch',{number:n});},400);
 }
 
 $('manualFallback').onsubmit=e=>{e.preventDefault();const n=number($('manualNumber').value);if(n&&index){show(n);msg('管理番号で確認しました');}else msg('正しい管理番号を入力してください');};
