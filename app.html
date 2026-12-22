@@ -1,0 +1,2517 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1PERCENT MOLD ARCHIVE</title>
+
+<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f4f5f7;
+  color: #222;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+header {
+  background: #18232d;
+  color: white;
+  padding: 24px 12px;
+  text-align: center;
+}
+
+header h1 {
+  font-size: 26px;
+  letter-spacing: 4px;
+  margin: 0;
+}
+
+header p {
+  font-size: 12px;
+  letter-spacing: 3px;
+  margin: 8px 0 0;
+}
+
+main {
+  max-width: 800px;
+  margin: auto;
+  padding: 14px;
+}
+
+.hidden { display: none !important; }
+
+.menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tile {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 25px 10px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #222;
+}
+
+.tile.large {
+  grid-column: span 2;
+  background: #243d50;
+  color: white;
+  padding: 35px 12px;
+}
+
+.icon {
+  display: block;
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.panel {
+  background: white;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 21px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: bold;
+  margin: 16px 0 7px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+  font-size: 16px;
+}
+
+input[type="color"] {
+  height: 48px;
+  padding: 5px;
+}
+
+textarea { min-height: 100px; }
+
+button { cursor: pointer; }
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.action {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: #243d50;
+  color: white;
+  font-size: 16px;
+  padding: 14px;
+  margin-top: 14px;
+}
+
+.back {
+  background: #e5e7eb;
+  color: #333;
+}
+
+.notice {
+  color: #777;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#status {
+  font-size: 12px;
+  color: #666;
+  text-align: center;
+  padding: 9px;
+}
+
+.color-box {
+  height: 32px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.list-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.small-button {
+  padding: 9px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: white;
+  color: #222;
+}
+
+#preview {
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  margin-top: 12px;
+}
+
+.result {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 14px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.result strong { font-size: 19px; }
+.result p { margin: 6px 0; font-size: 14px; }
+
+/* 高速カメラ専用画面 */
+
+body.scanning {
+  overflow: hidden;
+  background: #10171d;
+}
+
+body.scanning header,
+body.scanning #status,
+body.scanning footer {
+  display: none;
+}
+
+body.scanning main {
+  max-width: none;
+  padding: 0;
+}
+
+#scan {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  background: #10171d;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+}
+
+.scan-top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.scan-top button {
+  border: 0;
+  background: #293640;
+  color: white;
+  border-radius: 7px;
+  padding: 10px;
+  font-size: 13px;
+}
+
+.scan-brand {
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.camera-area {
+  position: relative;
+  flex: 1;
+  min-height: 90px;
+  overflow: hidden;
+  background: #000;
+}
+
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scan-frame {
+  position: absolute;
+  width: min(45vw, 160px);
+  aspect-ratio: 1;
+  max-height: 80%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.scan-frame.detected {
+  border-color: #50e59b;
+}
+
+.camera-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-center button {
+  background: #243d50;
+  color: white;
+  border: 1px solid #777;
+  border-radius: 9px;
+  padding: 14px 25px;
+  font-size: 16px;
+}
+
+#scanMessage {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 7px 10px;
+  color: #b6c6d2;
+  font-size: 12px;
+  background: #10171d;
+}
+
+.scan-info {
+  flex-shrink: 0;
+  max-height: 57%;
+  overflow-y: auto;
+  padding: 12px 16px;
+  background: #18232d;
+  border-top: 4px solid #59636c;
+}
+
+.scan-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #c9d3db;
+}
+
+#summaryStatus {
+  color: #69e5a0;
+  font-weight: bold;
+}
+
+#summaryName {
+  font-size: clamp(20px, 6vw, 29px);
+  font-weight: bold;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+
+.info-label {
+  font-size: 11px;
+  color: #b9c6d0;
+  margin-top: 7px;
+}
+
+#summaryVendor {
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+#summaryLocation {
+  font-size: clamp(24px, 7vw, 32px);
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+#summaryMemo {
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 65px;
+  overflow-y: auto;
+}
+
+#summaryOpen {
+  width: 100%;
+  border: 0;
+  background: white;
+  color: #18232d;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.scan-wait {
+  padding: 18px;
+  text-align: center;
+  font-size: 15px;
+  color: #cbd5dd;
+}
+
+#manualBox {
+  background: #18232d;
+  padding: 12px;
+  flex-shrink: 0;
+  max-height: 45%;
+  overflow-y: auto;
+}
+
+#manualBox label {
+  color: #ddd;
+  margin-top: 6px;
+}
+
+/* 印刷 */
+
+#qrPreview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 16px;
+}
+
+.qr-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: .1mm dashed #aaa;
+  color: black;
+  flex-shrink: 0;
+}
+
+.qr-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-image img {
+  image-rendering: pixelated;
+}
+
+.qr-number {
+  font: bold 8pt Arial, sans-serif;
+  line-height: 4mm;
+}
+
+#printArea { display: none; }
+
+.print-page {
+  display: grid;
+  align-content: start;
+  justify-content: center;
+  break-after: page;
+  page-break-after: always;
+}
+
+.print-page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  body {
+    margin: 0;
+    background: transparent;
+  }
+
+  body > * {
+    display: none !important;
+  }
+
+  body > #printArea {
+    display: block !important;
+  }
+}
+
+footer {
+  padding: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: #888;
+}
+</style>
+
+<style id="dynamicPrintStyle"></style>
+</head>
+
+<body>
+
+<header>
+  <h1>1PERCENT</h1>
+  <p>MOLD ARCHIVE</p>
+</header>
+
+<div id="status" role="status">起動中…</div>
+
+<main>
+<section id="authScreen" class="screen" style="max-width:460px;margin:25px auto;padding:18px;border-radius:14px;background:white;color:#253743">
+<h2 style="margin-top:0">ゴム型管理 ログイン</h2><p id="authNotice" role="status">許可されたメールアドレスでログイン</p><p id="transportStatus" role="status" style="font-size:13px;color:#29704a">本体と接続中…</p><label for="authEmail">メールアドレス</label><input id="authEmail" type="email" autocomplete="email" placeholder="メールアドレス" style="width:100%;margin:8px 0"><button id="sendCode" class="action" onclick="authSend()" style="width:100%">確認コードを送信</button><div id="codeBox" class="hidden" style="margin-top:15px"><label for="authCode">メールの6桁の確認コード</label><input id="authCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;margin:8px 0"><button id="verifyCode" class="action" onclick="authVerify()" style="width:100%">ログイン</button></div><button id="authRetry" class="small-button hidden" onclick="authBoot()">保存済みログインを再確認</button><p style="font-size:13px">初回のみ確認コードが必要です。会社のGoogleパスワードは不要です。</p></section>
+<section id="membersScreen" class="screen hidden" style="max-width:600px;margin:auto"><button class="small-button" onclick="showScreen('home')">戻る</button><h2>利用者設定</h2><p>許可するメールアドレスを追加してください。</p><input id="memberEmail" type="email" placeholder="利用者のメールアドレス" style="width:100%;margin-bottom:8px"><button class="action" id="memberAdd" onclick="authMemberSave()">追加</button><p id="membersNotice" role="status"></p><div id="membersList"></div></section>
+
+<div id="home" class="screen hidden">
+  <div id="signedAccount" style="text-align:center;font-size:13px;margin:8px 0;overflow-wrap:anywhere"></div><div class="menu">
+
+    <a class="tile large" href="https://onepercentkabu-maker.github.io/1percent-mold-camera/" onclick="openFastCamera();return false;" style="text-decoration:none;color:#fff;display:block;text-align:center">
+      <span class="icon">▦</span>
+      高速QRカメラ
+      <div style="font-size:12px;margin-top:8px">
+        かざすだけで商品情報を確認
+      </div>
+    </a>
+
+    <button class="tile" onclick="showScreen('register')">
+      <span class="icon">＋</span>
+      商品登録
+    </button>
+
+    <button class="tile" onclick="showScreen('search')">
+      <span class="icon">🔍</span>
+      ゴム型検索
+    </button>
+
+    <button class="tile" onclick="showScreen('vendorListPdf')">
+      <span class="icon">▤</span>
+      業者別保管一覧
+    </button>
+
+    <button class="tile" onclick="showScreen('qr')">
+      <span class="icon">▦</span>
+      QRコード発行
+    </button>
+
+    <button class="tile" onclick="showScreen('vendors')">
+      <span class="icon">🏢</span>
+      業者設定
+    </button>
+
+    <button class="tile" onclick="showScreen('locations')">
+      <span class="icon">📦</span>
+      保管場所設定
+    </button>
+
+    <button class="tile" onclick="showScreen('reprint')">
+      <span class="icon">🖨</span>
+      QR再印刷
+    </button>
+
+    <button class="tile hidden" id="memberTile" onclick="authMembers()"><span class="icon">♙</span>利用者設定</button>
+    <button class="tile" onclick="showScreen('backup')">
+      <span class="icon">💾</span>
+      バックアップ
+    </button>
+
+  </div>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap">
+    <button class="small-button" onclick="syncIndex(true)">最新情報に更新</button>
+    <button class="small-button" id="exitSyncButton" onclick="finishSession()">同期して終了</button><button class="small-button" onclick="authLogout()">ログアウト</button>
+  </div>
+</div>
+
+<!-- 高速カメラ -->
+
+<section id="scan" class="screen hidden">
+
+  <div class="scan-top">
+
+    <button onclick="showScreen('home')">
+      ‹ 戻る
+    </button>
+
+    <div class="scan-brand">1PERCENT</div>
+
+    <button onclick="toggleManual()">
+      手入力
+    </button>
+
+    <button onclick="syncIndex(true)">
+      ↻
+    </button>
+
+  </div>
+
+  <div class="camera-area">
+
+    <video id="video" autoplay playsinline muted></video>
+
+    <div id="scanFrame" class="scan-frame hidden"></div>
+
+    <div id="cameraStart" class="camera-center">
+
+      <button id="startButton" onclick="startCamera()">
+        カメラ起動
+      </button>
+
+    </div>
+
+  </div>
+
+  <div id="scanMessage">
+    データ読み込み中...
+  </div>
+
+  <pre id="cameraDiagnostic" class="hidden" style="white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:35vh;flex-shrink:0;margin:0;padding:12px;background:#293640;color:white;font-size:13px"></pre>
+
+  <div id="scanWait" class="scan-wait">
+    QRコードにかざしてください
+  </div>
+
+  <div id="scanSummary" class="scan-info hidden">
+
+    <div class="scan-meta">
+      <span id="summaryStatus"></span>
+      <span id="summaryNumber"></span>
+    </div>
+
+    <div id="summaryName"></div>
+
+    <div class="info-label">業者名</div>
+    <div id="summaryVendor"></div>
+
+    <div class="info-label">保管場所</div>
+    <div id="summaryLocation"></div>
+
+    <div class="info-label">備考</div>
+    <div id="summaryMemo"></div>
+
+    <button id="summaryOpen" onclick="openScannedMold()">
+      写真・詳細を見る
+    </button>
+
+  </div>
+
+  <div id="manualBox" class="hidden">
+
+    <label>管理番号</label>
+
+    <input id="scanNumber"
+      inputmode="numeric"
+      maxlength="6"
+      placeholder="000001">
+
+    <button class="action" onclick="manualLookup()">
+      確認
+    </button>
+
+    <label>QRコードの撮影画像</label>
+
+    <input type="file"
+      accept="image/*"
+      capture="environment"
+      onchange="readQRPhoto(this)">
+
+    <button class="action back" onclick="toggleManual()">
+      閉じる
+    </button>
+
+  </div>
+
+</section>
+
+<section id="register" class="screen hidden panel">
+  <h2>商品登録</h2>
+  <p class="notice">発行済みのQRにカメラをかざすと、管理番号を自動で読み取ります。</p>
+  <a class="action" href="https://onepercentkabu-maker.github.io/1percent-mold-camera/register.html#return=https%3A%2F%2Fonepercentkabu-maker.github.io%2F1percent-mold-camera%2Fapp.html" target="_top" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">QRカメラで登録</a>
+  <label>管理番号（手入力も可能）</label>
+  <input id="registerNumber" inputmode="numeric" maxlength="6" placeholder="000001">
+  <button class="action" onclick="pendingRegisterNumber='';openMold(el('registerNumber').value,'register')">登録画面へ</button>
+  <button class="action back" onclick="pendingRegisterNumber='';showScreen('home')">戻る</button>
+</section>
+
+<!-- 商品登録 -->
+
+<section id="mold" class="screen hidden panel">
+
+  <h2 id="moldTitle">ゴム型登録</h2>
+  <p id="moldStatus" class="notice"></p>
+
+  <label>商品名</label>
+  <input id="productName" maxlength="200"
+    placeholder="例：K18 ダイヤリング">
+
+  <label for="moldCategory">種別（任意）</label>
+  <select id="moldCategory">
+    <option value="">選択しない</option>
+    <option>リング</option><option>ピアス</option><option>ペンダント</option>
+    <option>テニスブレスレット</option><option>枠</option><option>その他</option>
+  </select>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">
+    <div><label for="moldSizeMm">サイズ（任意）</label><div style="display:flex;align-items:center;gap:6px"><input id="moldSizeMm" inputmode="decimal" maxlength="20" placeholder="例：12.5" style="min-width:0;flex:1"><span>mm</span></div></div>
+    <div><label for="moldCarat">石目（任意）</label><div style="display:flex;align-items:center;gap:6px"><input id="moldCarat" inputmode="decimal" maxlength="20" placeholder="例：0.30" style="min-width:0;flex:1"><span>Ct</span></div></div>
+  </div>
+
+  <label>業者名</label>
+  <input id="moldVendor" readonly>
+
+  <label>管理票の色</label>
+  <div id="moldColor" class="color-box"></div>
+
+  <label>商品写真</label>
+
+  <button class="action" type="button" id="shootPhoto" onclick="openProductPhoto()">商品写真を撮影</button>
+  <button class="small-button" type="button" onclick="el('photo').click()">既存の写真を選ぶ（予備）</button>
+  <input type="file" id="photo" class="hidden"
+    accept="image/*" onchange="previewPhoto(this)">
+
+  <img id="preview" class="hidden">
+
+  <p id="photoNotice" class="notice"></p>
+
+  <label>保管場所</label>
+  <select id="moldLocation"></select>
+
+  <label>備考</label>
+  <textarea id="memo" maxlength="5000"></textarea>
+
+  <p id="moldDates" class="notice"></p>
+
+  <button id="moldSave" class="action" onclick="saveMoldInfo()">
+    保存
+  </button>
+
+  <button class="action back" onclick="returnFromMold()">
+    戻る
+  </button>
+
+  <button class="action back" onclick="showScreen('home')">
+    ホームに戻る
+  </button>
+
+</section>
+
+<!-- 商品検索 -->
+
+<section id="vendorListPdf" class="screen hidden panel">
+  <h2>業者別保管一覧</h2>
+  <label>業者を選択</label>
+  <select id="listVendor" onchange="el('vendorPdfLinks').classList.add('hidden');el('vendorPdfPreview').classList.add('hidden');el('vendorPdfStatus').textContent='';"></select>
+  <p class="notice">登録済み商品をQRコード付きのA4一覧にします。</p>
+  <button class="action" id="vendorPdfButton" onclick="createVendorPdf()">一覧PDFを作成</button>
+  <p class="notice" id="vendorPdfStatus" role="status"></p>
+  <div id="vendorPdfLinks" class="hidden">
+    <a class="action" id="vendorPdfSave" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" download>PDFを保存する</a>
+    <a class="action back" id="vendorPdfOpen" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">PDFを開いて印刷</a>
+  </div>
+  <img id="vendorPdfPreview" class="hidden" alt="一覧PDFの1ページ目" style="width:100%;border:1px solid #c6d0d8;margin-top:12px">
+  <button class="action back" onclick="showScreen('home')">戻る</button>
+</section>
+
+<section id="search" class="screen hidden panel">
+
+  <h2>ゴム型検索</h2>
+
+  <label>検索キーワード</label>
+  <input id="keyword" type="search" placeholder="例：リング 12mm 0.3Ct 業者名" onkeydown="if(event.key==='Enter'){event.preventDefault();searchMolds()}">
+  <p class="notice">商品名・種別・サイズ・石目・業者名・管理番号・保管場所・備考から検索できます。複数の言葉はスペースで区切ります。</p>
+
+  <label>業者</label>
+  <select id="searchVendor"></select>
+
+  <label>保管場所</label>
+  <select id="searchLocation"></select>
+
+  <button class="action" onclick="searchMolds()">
+    検索
+  </button>
+
+  <p id="searchCount" class="notice"></p>
+  <div id="searchResults"></div>
+
+  <button class="action back" onclick="showScreen('home')">
+    戻る
+  </button>
+
+</section>
+
+<!-- QR発行 -->
+
+<section id="qr" class="screen hidden panel">
+
+  <h2>QRコード一括発行</h2>
+
+  <label>業者名</label>
+  <select id="qrVendor" onchange="updatePaperColor()"></select>
+
+  <label>使用する用紙の色</label>
+  <div id="paperColor" class="color-box"></div>
+
+  <label>発行枚数</label>
+  <input id="qrQuantity" type="number"
+    min="1" max="1000" value="10">
+
+  <label>印刷用紙サイズ</label>
+
+  <select id="paperSize" onchange="updateLayout()">
+    <option value="A3">A3</option>
+    <option value="A4" selected>A4</option>
+    <option value="A5">A5</option>
+    <option value="B5">B5（JIS）</option>
+    <option value="A6">A6</option>
+  </select>
+
+  <label>QRコードサイズ</label>
+
+  <select id="qrSize" onchange="updateLayout()">
+    <option value="10">10mm角</option>
+    <option value="15" selected>15mm角</option>
+    <option value="20">20mm角</option>
+    <option value="25">25mm角</option>
+  </select>
+
+  <p id="layoutInfo" class="notice"></p>
+
+  <button id="issueButton" class="action" onclick="issueCodes()">
+    QRコード発行
+  </button>
+
+  <button class="action back" onclick="showScreen('home')">
+    戻る
+  </button>
+
+</section>
+
+<!-- 印刷 -->
+
+<section id="printScreen" class="screen hidden panel">
+
+  <h2>QRコード印刷</h2>
+
+  <p id="printSummary"></p>
+
+  <label>使用する用紙の色</label>
+  <div id="printColor" class="color-box"></div>
+
+  <div id="qrPreview"></div>
+  <p id="printNotice" class="notice"></p>
+
+  <button id="labelPdfButton" class="action" onclick="createLabelPdf()">QRラベルPDFを作成</button>
+  <p class="notice" id="labelPdfStatus" role="status"></p>
+  <div id="labelPdfLinks" class="hidden">
+    <a class="action" id="labelPdfSave" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" download>PDFを保存する</a>
+    <a class="action back" id="labelPdfOpen" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">PDFを開いて印刷</a>
+  </div>
+  <button id="printButton" class="action back" onclick="window.print()">ブラウザで直接印刷（PC）</button>
+
+  <button class="action back" onclick="showScreen('home')">
+    戻る
+  </button>
+
+</section>
+
+<!-- 業者設定 -->
+
+<section id="vendors" class="screen hidden panel">
+
+  <h2>業者設定</h2>
+
+  <label>業者名</label>
+  <input id="vendorName">
+
+  <label>管理票の色</label>
+  <input id="vendorColor" type="color" value="#fff0a3">
+
+  <button id="vendorSave" class="action" onclick="registerVendor()">
+    業者を追加
+  </button>
+
+  <button id="vendorCancel" class="action back hidden" onclick="resetVendor()">
+    キャンセル
+  </button>
+
+  <div id="vendorList"></div>
+
+  <button class="action back" onclick="showScreen('home')">
+    戻る
+  </button>
+
+</section>
+
+<!-- 保管場所設定 -->
+
+<section id="locations" class="screen hidden panel">
+
+  <h2>保管場所設定</h2>
+
+  <label>保管場所名</label>
+  <input id="locationName" placeholder="A棚-01">
+
+  <button id="locationSave" class="action" onclick="registerLocation()">
+    保管場所を追加
+  </button>
+
+  <button id="locationCancel" class="action back hidden" onclick="resetLocation()">
+    キャンセル
+  </button>
+
+  <div id="locationList"></div>
+
+  <button class="action back" onclick="showScreen('home')">
+    戻る
+  </button>
+
+</section>
+
+<!-- 再印刷 -->
+
+<section id="reprint" class="screen hidden panel">
+
+  <h2>QRコード再印刷</h2>
+
+  <label>開始管理番号</label>
+  <input id="reprintNumber" inputmode="numeric" maxlength="6" placeholder="000001">
+  <label>終了管理番号（1枚のみなら空欄）</label>
+  <input id="reprintEnd" inputmode="numeric" maxlength="6" placeholder="000010">
+  <p class="notice">同じ業者の発行済み番号を連続指定できます。</p>
+
+  <label>印刷用紙サイズ</label>
+
+  <select id="reprintPaper">
+    <option value="A3">A3</option>
+    <option value="A4" selected>A4</option>
+    <option value="A5">A5</option>
+    <option value="B5">B5（JIS）</option>
+    <option value="A6">A6</option>
+  </select>
+
+  <label>QRコードサイズ</label>
+
+  <select id="reprintSize">
+    <option value="10">10mm角</option>
+    <option value="15" selected>15mm角</option>
+    <option value="20">20mm角</option>
+    <option value="25">25mm角</option>
+  </select>
+
+  <button id="reprintButton" class="action" onclick="reprintCode()">
+    再印刷
+  </button>
+
+  <button class="action back" onclick="showScreen('home')">
+    戻る
+  </button>
+
+</section>
+
+<section id="backup" class="screen hidden panel">
+
+  <h2>バックアップ</h2>
+
+  <p class="notice">
+    データはGoogleスプレッドシートとGoogle Driveに保存されています。
+    外部保存機能は今後追加します。
+  </p>
+
+  <button class="action back" onclick="showScreen('home')">
+    戻る
+  </button>
+
+</section>
+
+</main>
+
+<footer>© 1PERCENT MOLD ARCHIVE</footer>
+
+<div id="printArea"></div>
+
+<script>
+
+const ARCHIVE_API_URL='https://script.google.com/macros/s/AKfycbzhZCuQuwY_Z0_fL14tSU9ZR3A5UT5KLnKBy2-mOdvDj-3dr4mVg5CWcsDkDoIsex7bNA/exec';
+async function archiveTransport(body){
+  const control=new AbortController();const timer=setTimeout(()=>control.abort(),60000);
+  try{const r=await fetch(ARCHIVE_API_URL,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),signal:control.signal});
+    if(!r.ok)throw new Error('本体サーバーとの接続に失敗しました');
+    let result;try{result=await r.json();}catch(e){throw new Error('本体サーバーの応答を確認できませんでした');}
+    if(!result||result.ok!==true)throw new Error(result&&result.error||'処理できませんでした');return result.data;
+  }finally{clearTimeout(timer);}
+}
+function archiveRunner(ok=()=>{},fail=e=>console.error(e.message)){
+  const run=body=>{archiveTransport(body).then(ok,e=>fail({message:e.message||'通信エラー'}));};
+  return {withSuccessHandler(fn){return archiveRunner(fn,fail);},withFailureHandler(fn){return archiveRunner(ok,fn);},archiveApi(token,method,args){run({action:'api',token,method,args});},requestArchiveCode(email){run({action:'requestCode',email});},verifyArchiveCode(email,code){run({action:'verifyCode',email,code});}};
+}
+const google={script:{get run(){return archiveRunner();},url:{getLocation(fn){const parameter=Object.fromEntries(new URLSearchParams(location.search));fn({parameter});}},history:{replace(state,params,hash){window.history.replaceState(state||{},'',location.pathname+(hash?'#'+hash:''));}}}};
+async function checkArchiveConnection(){const field=document.getElementById('transportStatus');try{const p=await archiveTransport({action:'health'});let blocked=false;try{await archiveTransport({action:'api',token:'',method:'getScanIndex',args:[]});}catch(e){blocked=e.message==='AUTH_REQUIRED';}if(p.status==='ready'&&blocked){field.textContent='本体接続済み';}else{field.textContent='接続の確認ができません';}}catch(e){field.textContent='本体に接続できません。再読み込みしてください。';}}
+
+
+const el = id => document.getElementById(id);
+
+let masterData = {
+  vendors: [],
+  locations: []
+};
+
+let vendorMap = Object.create(null);
+let locationMap = Object.create(null);
+
+let scanIndex = null;
+let syncPromise = null;
+let exitSyncAttempted = false;
+let INDEX_CACHE_KEY = '1percent-mold-archive-index-v2';
+let authToken='',authSession=null,authEpoch=0,authChecking=false;
+const AUTH_STORAGE_KEY='1percent-archive-session-v1';
+let dataRevision = 0;
+
+let currentScreen = 'authScreen';
+let currentNumber = '';
+let activeSummary = null;
+let lastNumber = '';
+
+let editingVendor = null;
+let editingLocation = null;
+
+let detailOrigin = 'scan';
+let detailToken = 0;
+
+let newPhotoData = '';
+let photoLoading = false;
+let photoToken = 0;
+
+let cameraStream = null;
+let cameraFrame = null;
+let cameraToken = 0;
+
+
+
+const paperDimensions = {
+  A3: [297,420],
+  A4: [210,297],
+  A5: [148,210],
+  B5: [182,257],
+  A6: [105,148]
+};
+
+function showScreen(id) {
+  if(!authSession&&id!=='authScreen')return;
+  if (id !== 'scan') stopCamera();
+
+  if (id !== 'mold') {
+    closePhotoWindow();
+    detailToken++;
+    photoToken++;
+  }
+
+  currentScreen = id;
+
+  document.body.classList.toggle(
+    'scanning', id === 'scan'
+  );
+
+  document.querySelectorAll('.screen')
+    .forEach(node => node.classList.add('hidden'));
+
+  el(id).classList.remove('hidden');
+
+  window.scrollTo(0,0);
+}
+
+function callServer(method,args,success,button,failure) {
+  if(!authSession)return;const epoch=authEpoch;
+  if (button) button.disabled = true;
+
+  el('status').textContent = '処理中...';
+
+  const runner = google.script.run
+
+    .withSuccessHandler(data => {
+      if(epoch!==authEpoch)return;
+      if (button) button.disabled = false;
+
+      el('status').textContent = '接続済み';
+
+      try {
+        success(data);
+      } catch (error) {
+        alert(error.message || String(error));
+      }
+    })
+
+    .withFailureHandler(error => {
+      if(epoch!==authEpoch)return;
+      if (button) button.disabled = false;
+
+      el('status').textContent = '通信エラー';
+      if(authHandleError(error))return;
+      if (failure) failure(error);
+      else alert(error.message || String(error));
+    });
+
+  runner.archiveApi(authToken,method,args);
+}
+
+function normalizeNumber(value) {
+  const text = String(value || '').trim();
+
+  if (!/^\d{1,6}$/.test(text) || Number(text) === 0) {
+    throw new Error('正しい管理番号を入力してください');
+  }
+
+  return text.padStart(6,'0');
+}
+
+// 一括データ取得
+
+function validCachedIndex(data) {
+  return data && Array.isArray(data.vendors) && Array.isArray(data.locations) && data.issued && typeof data.issued==='object' && data.products && typeof data.products==='object' && Number.isFinite(Number(data.loadedAt));
+}
+function showIndexStatus(prefix='前回同期') {
+  if(!scanIndex)return;
+  const date=new Date(Number(scanIndex.loadedAt));
+  const stamp=Number.isFinite(date.getTime())?date.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'不明';
+  el('status').textContent=prefix+' '+stamp+'：登録 '+Object.keys(scanIndex.products).length+'件 / 発行 '+Object.keys(scanIndex.issued).length+'件';
+}
+function storeIndex() {
+  if(!scanIndex)return;
+  scanIndex.registeredCount=Object.keys(scanIndex.products).length;
+  scanIndex.issuedCount=Object.keys(scanIndex.issued).length;
+  try { localStorage.setItem(INDEX_CACHE_KEY,JSON.stringify(scanIndex)); } catch(e) { /* 保存不可のブラウザでは次回の起動時に取得 */ }
+}
+function applyIndex(data,fromCache=false) {
+  if(!validCachedIndex(data))throw new Error('商品情報の形式が不正です');
+  scanIndex=data;
+  renderMasters({vendors:data.vendors,locations:data.locations});
+  if(!fromCache)storeIndex();
+  showIndexStatus(fromCache?'前回同期':'同期済み');
+  if(currentScreen==='scan'){
+    el('scanMessage').textContent='高速読み取り準備完了';
+    if(lastNumber)lookupLocal(lastNumber,true);
+  }
+  openPendingRegistration();
+}
+function loadSavedIndex() {
+  try{const data=JSON.parse(localStorage.getItem(INDEX_CACHE_KEY)||'null');if(!validCachedIndex(data))return false;applyIndex(data,true);return true;}catch(e){return false;}
+}
+function syncIndex(manual = false) {
+  if(!authSession)return Promise.resolve(false);const epoch=authEpoch;
+  if(syncPromise)return syncPromise;
+  if(!scanIndex||manual)el('status').textContent='商品情報を同期中…';
+  const fetchIndex=(attempt=0)=>new Promise((resolve,reject)=>{
+    const revision=dataRevision;
+    let settled=false;
+    const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('同期に時間がかかっています'));}},15000);
+    const done=()=>{if(settled)return false;settled=true;clearTimeout(timer);return true;};
+    try{google.script.run.withSuccessHandler(data=>{
+      if(!done())return;
+      if(epoch!==authEpoch){reject(new Error('AUTH_REQUIRED'));return;}
+      if(revision!==dataRevision){if(attempt<1){fetchIndex(attempt+1).then(resolve,reject);return;}reject(new Error('変更処理中のため再試行してください'));return;}
+      try{applyIndex(data);sendFastIndex(true,false);resolve(true);}catch(e){reject(e);}
+    }).withFailureHandler(error=>{if(done())reject(error);}).archiveApi(authToken,'getScanIndex',[]);}catch(e){if(done())reject(e);}
+  });
+  syncPromise=fetchIndex().catch(error=>{
+    if(epoch!==authEpoch||authHandleError(error))return false;
+    if(fastWaiting&&fastWindow&&!fastWindow.closed){fastWindow.postMessage({type:'camera-sync-error',nonce:fastNonce,requestId:fastRequestId},CAMERA_ORIGIN);fastWaiting=false;}
+    if(scanIndex)showIndexStatus('同期未完了・前回同期');else el('status').textContent='情報を取得できません。最新情報に更新してください';
+    if(manual)alert(error.message||String(error));
+    return false;
+  }).finally(()=>{syncPromise=null;});
+  return syncPromise;
+}
+function changedIndex(){if(scanIndex){storeIndex();showIndexStatus('前回同期');}else syncIndex();}
+function syncAtExit(){if(!authSession||exitSyncAttempted)return;exitSyncAttempted=true;syncIndex();}
+async function finishSession(){
+  const button=el('exitSyncButton');button.disabled=true;button.textContent='同期中…';
+  exitSyncAttempted=true;el('status').textContent='終了時の同期中…';
+  const ok=await syncIndex();
+  button.disabled=false;button.textContent='同期して終了';
+  if(ok)el('status').textContent='終了時の同期完了。アプリを閉じてください。';
+  else {exitSyncAttempted=false;el('status').textContent='同期未完了。前回の情報は保持されています。';}
+}
+
+// 端末内高速検索
+
+function lookupLocal(value,force = false) {
+  if (currentScreen !== 'scan') return;
+
+  let number;
+
+  try {
+    number = normalizeNumber(value);
+  } catch (error) {
+    return;
+  }
+
+  if (!force && number === lastNumber) return;
+
+  lastNumber = number;
+
+  if (!scanIndex) {
+    el('scanMessage').textContent = '初回データ読み込み中...';
+    return;
+  }
+
+  const vendorId = scanIndex.issued[number];
+
+  if (!vendorId) {
+    renderSummary({
+      found: false,
+      registered: false,
+      number
+    });
+
+    return;
+  }
+
+  const vendor = vendorMap[vendorId] || {};
+  const product = scanIndex.products[number];
+
+  const locationId = product ? product[1] : '';
+
+  renderSummary({
+    found: true,
+    registered: Boolean(product),
+    number,
+    vendorId,
+    vendorName: vendor.name || '業者名未設定',
+    color: vendor.color || '#cccccc',
+    productName: product ? product[0] : '',
+    locationId,
+    locationName: locationMap[locationId] || '',
+    memo: product ? product[2] : '',
+    hasPhoto: product ? product[3] : false
+  });
+}
+
+function renderSummary(data) {
+  activeSummary = data;
+
+  el('scanWait').classList.add('hidden');
+  el('scanSummary').classList.remove('hidden');
+
+  el('summaryNumber').textContent = 'No. ' + data.number;
+
+  el('scanSummary').style.borderTopColor =
+    data.color || '#777777';
+
+  if (!data.found) {
+    el('summaryStatus').textContent = '未発行・要確認';
+    el('summaryStatus').style.color = '#ff9999';
+
+    el('summaryName').textContent = '管理番号が見つかりません';
+    el('summaryVendor').textContent = '―';
+    el('summaryLocation').textContent = '―';
+    el('summaryMemo').textContent = '右上の↻で最新情報を確認';
+
+    el('summaryOpen').classList.add('hidden');
+
+    el('scanMessage').textContent = '別のQRコードを確認できます';
+
+    return;
+  }
+
+  el('summaryStatus').textContent =
+    data.registered ? '● 登録済み' : '○ 未登録';
+
+  el('summaryStatus').style.color =
+    data.registered ? '#69e5a0' : '#ffda80';
+
+  el('summaryName').textContent =
+    data.registered
+      ? (data.productName || '商品名未設定')
+      : '新規登録';
+
+  el('summaryVendor').textContent = data.vendorName;
+
+  el('summaryLocation').textContent =
+    data.locationName || '未設定';
+
+  el('summaryMemo').textContent =
+    data.memo || 'なし';
+
+  el('summaryOpen').textContent =
+    data.registered
+      ? '写真・詳細を見る'
+      : '新規登録する';
+
+  el('summaryOpen').classList.remove('hidden');
+
+  el('scanMessage').textContent =
+    '読み取り完了・次のQRコードへ';
+}
+
+// カメラ制御
+
+function enterScanner() {
+  showScreen('scan');
+
+  activeSummary = null;
+  lastNumber = '';
+
+  el('scanSummary').classList.add('hidden');
+  el('scanWait').classList.remove('hidden');
+  el('manualBox').classList.add('hidden');
+
+  if (!scanIndex) syncIndex();
+
+  startCamera();
+}
+
+function stopCamera() {
+  cameraToken++;
+
+  if (cameraFrame !== null) {
+    cancelAnimationFrame(cameraFrame);
+    cameraFrame = null;
+  }
+
+  if (cameraStream) {
+    cameraStream.getTracks()
+      .forEach(track => track.stop());
+
+    cameraStream = null;
+  }
+
+  el('video').srcObject = null;
+
+  el('cameraStart').classList.remove('hidden');
+  el('scanFrame').classList.add('hidden');
+  el('scanFrame').classList.remove('detected');
+
+  el('startButton').disabled = false;
+}
+
+function showCameraDiagnostic(stage,error) {
+  const lines = ['カメラ診断 v4.1', '段階: ' + stage,
+    'エラー名: ' + (error.name || '不明'),
+    '詳細: ' + (error.message || String(error)),
+    'HTTPS安全環境: ' + String(window.isSecureContext),
+    'iframe内: ' + String(window.self !== window.top),
+    'getUserMedia: ' + String(!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia))];
+  try {
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    lines.push('カメラ利用ポリシー: ' + (policy && typeof policy.allowsFeature === 'function' ? String(policy.allowsFeature('camera')) : '取得不可'));
+  } catch (e) { lines.push('カメラ利用ポリシー: 取得不可'); }
+  el('cameraDiagnostic').textContent = lines.join('\n');
+  el('cameraDiagnostic').classList.remove('hidden');
+  el('scanMessage').textContent = 'カメラ診断結果を確認してください';
+}
+
+async function startCamera() {
+  stopCamera();
+  el('cameraDiagnostic').classList.add('hidden');
+  let stage = 'getUserMedia';
+
+  if (typeof jsQR === 'undefined') {
+    showCameraDiagnostic('QRライブラリ', new Error('jsQR が読み込まれていません'));
+    return;
+  }
+
+  if (!navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia) {
+    showCameraDiagnostic('API確認', new Error('getUserMedia が利用できません'));
+    return;
+  }
+
+  const token = cameraToken;
+
+  el('startButton').disabled = true;
+  el('scanMessage').textContent = 'カメラ起動中...';
+
+  try {
+    const stream =
+      await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      });
+
+    if (token !== cameraToken ||
+        currentScreen !== 'scan') {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+
+    cameraStream = stream;
+
+    const video = el('video');
+    video.srcObject = stream;
+
+    stage = 'video.play';
+    await video.play();
+
+    if (token !== cameraToken) return;
+
+    el('cameraStart').classList.add('hidden');
+    el('scanFrame').classList.remove('hidden');
+
+    el('scanMessage').textContent = scanIndex
+      ? 'QRコードにかざしてください'
+      : '初回データ読み込み中...';
+
+    stage = 'canvas初期化';
+    const canvas = document.createElement('canvas');
+
+    const ctx = canvas.getContext('2d', {
+      willReadFrequently: true
+    });
+
+    let previousTime = 0;
+    let frameCount = 0;
+
+    function scanFrame(timestamp) {
+      if (!cameraStream ||
+          token !== cameraToken ||
+          currentScreen !== 'scan') return;
+
+      if (timestamp - previousTime >= 100 &&
+          video.readyState >= 2 &&
+          video.videoWidth > 0) {
+
+        previousTime = timestamp;
+        frameCount++;
+
+        try {
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+
+          // 通常は中央部分だけを解析して負荷を軽減
+          // 5回に1回は映像全体を解析
+
+          const fullFrame = frameCount % 5 === 0;
+
+          const sw = fullFrame ? vw : Math.round(vw * .7);
+          const sh = fullFrame ? vh : Math.round(vh * .8);
+
+          const sx = Math.round((vw - sw) / 2);
+          const sy = Math.round((vh - sh) / 2);
+
+          const scale = Math.min(1, 960 / Math.max(sw,sh));
+
+          const cw = Math.max(1,Math.round(sw * scale));
+          const ch = Math.max(1,Math.round(sh * scale));
+
+          if (canvas.width !== cw) canvas.width = cw;
+          if (canvas.height !== ch) canvas.height = ch;
+
+          ctx.drawImage(
+            video,
+            sx,sy,sw,sh,
+            0,0,cw,ch
+          );
+
+          const pixels = ctx.getImageData(0,0,cw,ch);
+
+          const code = jsQR(
+            pixels.data,
+            cw,
+            ch,
+            { inversionAttempts: 'dontInvert' }
+          );
+
+          if (code && /^\d{6}$/.test(code.data.trim()) &&
+              Number(code.data) > 0) {
+
+            el('scanFrame').classList.add('detected');
+
+            lookupLocal(code.data);
+
+          } else {
+            el('scanFrame').classList.remove('detected');
+          }
+
+        } catch (error) {
+          el('scanMessage').textContent = 'QR読み取りを再試行中';
+        }
+      }
+
+      cameraFrame = requestAnimationFrame(scanFrame);
+    }
+
+    cameraFrame = requestAnimationFrame(scanFrame);
+
+  } catch (error) {
+    if (token !== cameraToken) return;
+
+    stopCamera();
+
+    showCameraDiagnostic(stage,error);
+
+  } finally {
+    if (token === cameraToken) {
+      el('startButton').disabled = false;
+    }
+  }
+}
+
+function toggleManual() {
+  const box = el('manualBox');
+
+  const opening = box.classList.contains('hidden');
+
+  box.classList.toggle('hidden');
+
+  if (opening) {
+    stopCamera();
+    el('scanMessage').textContent = '手入力モード';
+  }
+}
+
+function manualLookup() {
+  try {
+    const number = normalizeNumber(el('scanNumber').value);
+
+    stopCamera();
+    el('manualBox').classList.add('hidden');
+
+    lookupLocal(number,true);
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function readQRPhoto(input, origin = 'scan') {
+  if (!input.files || !input.files[0]) return;
+
+  stopCamera();
+
+  if (typeof jsQR === 'undefined') {
+    alert('QR読み取り機能を利用できません');
+    return;
+  }
+
+  const reader = new FileReader();
+  const file = input.files[0];
+
+  input.value = '';
+
+  reader.onload = event => {
+    const image = new Image();
+
+    image.onload = () => {
+      if (currentScreen !== origin) return;
+
+      const canvas = document.createElement('canvas');
+
+      const scale = Math.min(
+        1,2400 / Math.max(image.width,image.height)
+      );
+
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+
+      const ctx = canvas.getContext('2d');
+
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+
+      const pixels = ctx.getImageData(
+        0,0,canvas.width,canvas.height
+      );
+
+      const code = jsQR(
+        pixels.data,pixels.width,pixels.height
+      );
+
+      if (!code || !/^\d{6}$/.test(code.data.trim())) {
+        alert('管理用QRコードを読み取れませんでした');
+        return;
+      }
+
+      if (origin === 'register') {
+        el('registerNumber').value = normalizeNumber(code.data);
+        openMold(code.data,'register');
+        return;
+      }
+      el('manualBox').classList.add('hidden');
+
+      lookupLocal(code.data,true);
+    };
+
+    image.onerror = () => alert('画像を読み込めません');
+
+    image.src = event.target.result;
+  };
+
+  reader.onerror = () => alert('画像を読み込めません');
+
+  reader.readAsDataURL(file);
+}
+
+// 業者・保管場所
+
+function fillSelect(id,items,placeholder) {
+  const select = el(id);
+  const previous = select.value;
+
+  select.replaceChildren(new Option(placeholder,''));
+
+  items.forEach(item => {
+    select.add(new Option(item.name,item.id));
+  });
+
+  if (items.some(item => item.id === previous)) {
+    select.value = previous;
+  }
+}
+
+function renderMasters(data) {
+  masterData = data;
+
+  vendorMap = Object.create(null);
+  locationMap = Object.create(null);
+
+  data.vendors.forEach(item => {
+    vendorMap[item.id] = item;
+  });
+
+  data.locations.forEach(item => {
+    locationMap[item.id] = item.name;
+  });
+
+  fillSelect('qrVendor',data.vendors,'業者を選択');
+
+  fillSelect('moldLocation',data.locations,'保管場所を選択');
+
+  fillSelect('searchVendor',data.vendors,'すべての業者');
+  fillSelect('listVendor',data.vendors,'業者を選択');
+
+  fillSelect('searchLocation',data.locations,'すべての保管場所');
+
+  renderList('vendorList',data.vendors,true);
+  renderList('locationList',data.locations,false);
+
+  updatePaperColor();
+  updateLayout();
+}
+
+function renderList(id,items,isVendor) {
+  const container = el(id);
+
+  container.replaceChildren();
+
+  items.forEach(item => {
+    const row = document.createElement('div');
+
+    row.className = 'list-row';
+
+    if (isVendor) {
+      const swatch = document.createElement('span');
+
+      swatch.className = 'swatch';
+      swatch.style.backgroundColor = item.color;
+
+      row.appendChild(swatch);
+    }
+
+    const name = document.createElement('span');
+
+    name.className = 'list-name';
+    name.textContent = item.name;
+
+    row.appendChild(name);
+
+    const button = document.createElement('button');
+
+    button.className = 'small-button';
+    button.textContent = '変更';
+
+    button.onclick = () => {
+      if (isVendor) {
+        editingVendor = item.id;
+
+        el('vendorName').value = item.name;
+        el('vendorColor').value = item.color;
+
+        el('vendorSave').textContent = '変更を保存';
+        el('vendorCancel').classList.remove('hidden');
+
+      } else {
+        editingLocation = item.id;
+
+        el('locationName').value = item.name;
+
+        el('locationSave').textContent = '変更を保存';
+        el('locationCancel').classList.remove('hidden');
+      }
+
+      window.scrollTo(0,0);
+    };
+
+    row.appendChild(button);
+    container.appendChild(row);
+  });
+}
+
+function resetVendor() {
+  editingVendor = null;
+
+  el('vendorName').value = '';
+  el('vendorColor').value = '#fff0a3';
+
+  el('vendorSave').textContent = '業者を追加';
+  el('vendorCancel').classList.add('hidden');
+}
+
+function registerVendor() {
+  const name = el('vendorName').value.trim();
+  const color = el('vendorColor').value;
+
+  if (!name) {
+    alert('業者名を入力してください');
+    return;
+  }
+
+  const method = editingVendor
+    ? 'updateVendor' : 'addVendor';
+
+  const args = editingVendor
+    ? [editingVendor,name,color]
+    : [name,color];
+
+  callServer(method,args,data => {
+    dataRevision++;
+
+    renderMasters(data);
+    if(scanIndex){scanIndex.vendors=data.vendors;scanIndex.locations=data.locations;}
+    resetVendor();
+
+    changedIndex();
+
+    alert('保存しました');
+
+  },el('vendorSave'));
+}
+
+function resetLocation() {
+  editingLocation = null;
+
+  el('locationName').value = '';
+  el('locationSave').textContent = '保管場所を追加';
+  el('locationCancel').classList.add('hidden');
+}
+
+function registerLocation() {
+  const name = el('locationName').value.trim();
+
+  if (!name) {
+    alert('保管場所を入力してください');
+    return;
+  }
+
+  const method = editingLocation
+    ? 'updateLocation' : 'addLocation';
+
+  const args = editingLocation
+    ? [editingLocation,name] : [name];
+
+  callServer(method,args,data => {
+    dataRevision++;
+
+    renderMasters(data);
+    if(scanIndex){scanIndex.vendors=data.vendors;scanIndex.locations=data.locations;}
+    resetLocation();
+
+    changedIndex();
+
+    alert('保存しました');
+
+  },el('locationSave'));
+}
+
+// 詳細・写真
+
+function openScannedMold() {
+  if (!activeSummary || !activeSummary.found) return;
+
+  openMold(activeSummary.number,'scan');
+}
+
+function openMold(value,origin) {
+  let number;
+
+  try {
+    number = normalizeNumber(value);
+  } catch (error) {
+    alert(error.message);
+    return;
+  }
+
+  stopCamera();
+
+  const token = ++detailToken;
+
+  detailOrigin = origin || 'search';
+
+  if (currentScreen === 'scan') {
+    el('scanMessage').textContent = '詳細読み込み中...';
+  }
+
+  callServer('getMold',[number],data => {
+    if (token !== detailToken) return;
+
+    currentNumber = data.number;
+
+    photoToken++;
+    newPhotoData = '';
+    photoLoading = false;
+
+    el('moldTitle').textContent = 'No. ' + data.number;
+
+    el('moldStatus').textContent =
+      data.registered ? '登録済み' : '新規登録';
+
+    el('productName').value = data.productName || '';
+    el('moldCategory').value = data.category || '';
+    el('moldSizeMm').value = data.sizeMm || '';
+    el('moldCarat').value = data.carat || '';
+    el('moldVendor').value = data.vendorName;
+
+    el('moldColor').style.backgroundColor =
+      data.color || '#ffffff';
+
+    el('moldLocation').value = data.locationId || '';
+
+    el('memo').value = data.memo || '';
+    el('photo').value = '';
+
+    el('moldDates').textContent = data.registered
+      ? '登録：' + data.createdAt +
+        ' ／ 更新：' + data.updatedAt
+      : '';
+
+    el('photoNotice').textContent = data.photoError
+      ? '保存済み写真を取得できませんでした'
+      : '';
+
+    if (data.photo) {
+      el('preview').src = data.photo;
+      el('preview').classList.remove('hidden');
+    } else {
+      el('preview').removeAttribute('src');
+      el('preview').classList.add('hidden');
+    }
+
+    showScreen('mold');
+
+  },el('summaryOpen'),error => {
+    alert(error.message || String(error));
+
+    if (currentScreen === 'scan') {
+      el('scanMessage').textContent =
+        '詳細取得失敗・再度お試しください';
+    }
+  });
+}
+
+function returnFromMold() {
+  if (detailOrigin === 'scan') {
+    enterScanner();
+  } else if (detailOrigin === 'register') {
+    showScreen('register');
+  } else {
+    showScreen('search');
+    searchMolds();
+  }
+}
+
+function previewPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+
+  const token = ++photoToken;
+
+  photoLoading = true;
+  newPhotoData = '';
+
+  const reader = new FileReader();
+
+  function fail() {
+    if (token !== photoToken) return;
+
+    photoLoading = false;
+    input.value = '';
+
+    alert('写真を読み込めませんでした');
+  }
+
+  reader.onload = event => {
+    const image = new Image();
+
+    image.onload = () => {
+      if (token !== photoToken) return;
+
+      try {
+        const canvas = document.createElement('canvas');
+
+        const scale = Math.min(
+          1,1600 / Math.max(image.width,image.height)
+        );
+
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+
+        ctx.drawImage(
+          image,0,0,canvas.width,canvas.height
+        );
+
+        newPhotoData = canvas.toDataURL('image/jpeg',.85);
+
+        el('preview').src = newPhotoData;
+        el('preview').classList.remove('hidden');
+
+        el('photoNotice').textContent = '新しい写真を選択しました';
+
+        photoLoading = false;
+
+      } catch (error) {
+        fail();
+      }
+    };
+
+    image.onerror = fail;
+    image.src = event.target.result;
+  };
+
+  reader.onerror = fail;
+
+  reader.readAsDataURL(input.files[0]);
+}
+
+function optionalMoldDecimal(value, label) {
+  const s = String(value == null ? '' : value).trim().normalize('NFKC');
+  if (!s) return '';
+  if (s.length > 20 || !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s) || !Number.isFinite(Number(s))) {
+    throw new Error(label + 'は数字のみ（小数可）で入力してください');
+  }
+  return s.startsWith('.') ? '0' + s : s;
+}
+
+function normalizeMoldKeyword(value) {
+  return String(value == null ? '' : value).normalize('NFKC').toLowerCase()
+    .replace(/ミリメートル|ミリ/g,'mm').replace(/カラット/g,'ct')
+    .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+}
+function moldKeywordMatch(item, keyword) {
+  const normalize = normalizeMoldKeyword;
+  const query = normalize(keyword).replace(/(\d+(?:\.\d+)?|\.\d+)\s*(mm|ct)/g,' $1$2 ').trim();
+  if (!query) return true;
+  const tokens = query.split(/\s+/).filter(Boolean);
+  const text = normalize([item.number,item.productName,item.vendorName,item.locationName,item.memo,item.category,item.sizeMm && item.sizeMm+'mm',item.carat && item.carat+'Ct'].filter(Boolean).join(' '));
+  const typedText = normalize([item.productName,item.memo].filter(Boolean).join(' '));
+  return tokens.every(token=>{
+    const match = token.match(/^(\d+(?:\.\d+)?|\.\d+)(mm|ct)$/);
+    if (!match) return text.includes(token);
+    const value = match[2]==='mm' ? item.sizeMm : item.carat;
+    if (value != null && String(value).trim() !== '') return Number(value)===Number(match[1]);
+    const legacy = typedText.matchAll(/(\d+(?:\.\d+)?|\.\d+)\s*(mm|ct)/g);
+    return Array.from(legacy).some(m=>m[2]===match[2] && Number(m[1])===Number(match[1]));
+  });
+}
+function moldSpecs(category,sizeMm,carat) {
+  return [category,sizeMm !== '' && sizeMm != null ? sizeMm+'mm' : '',carat !== '' && carat != null ? carat+'Ct' : ''].filter(Boolean).join(' / ');
+}
+
+function saveMoldInfo() {
+  if (photoLoading || (photoWindow && !photoWindow.closed)) {
+    alert('写真の読み込み中です');
+    return;
+  }
+
+  const productName = el('productName').value.trim();
+  const locationId = el('moldLocation').value;
+
+  if (!productName) {
+    alert('商品名を入力してください');
+    return;
+  }
+
+  if (!locationId) {
+    alert('保管場所を選択してください');
+    return;
+  }
+
+  let sizeMm, carat;
+  try {
+    sizeMm = optionalMoldDecimal(el('moldSizeMm').value,'サイズ');
+    carat = optionalMoldDecimal(el('moldCarat').value,'石目');
+  } catch (error) { alert(error.message); return; }
+  const data = {
+    number: currentNumber,
+    productName,
+    category: el('moldCategory').value, sizeMm, carat,
+    locationId,
+    memo: el('memo').value,
+    photoData: newPhotoData
+  };
+
+  const token = detailToken;
+
+  callServer('saveMold',[data],result => {
+    dataRevision++;
+
+    // 保存成功後、端末内データにも即時反映
+
+    if (scanIndex && result.summary) {
+      const s = result.summary;
+
+      scanIndex.issued[s.number] = s.vendorId;
+
+      scanIndex.products[s.number] = [
+        s.productName,
+        s.locationId,
+        s.memo,
+        s.hasPhoto, s.category || '', s.sizeMm || '', s.carat || ''
+      ];
+    }
+
+    changedIndex();
+
+    if (token !== detailToken ||
+        currentScreen !== 'mold') return;
+
+    newPhotoData = '';
+
+    alert('商品情報を保存しました');
+
+    openMold(result.number,detailOrigin);
+
+  },el('moldSave'));
+}
+
+// 端末内商品検索
+
+function searchMolds() {
+  if (!scanIndex) {
+    alert('商品情報を読み込み中です');
+    return;
+  }
+
+  const keyword = el('keyword').value;
+
+  const vendorId = el('searchVendor').value;
+  const locationId = el('searchLocation').value;
+
+  const results = [];
+
+  Object.keys(scanIndex.products).forEach(number => {
+    const p = scanIndex.products[number];
+    const vid = scanIndex.issued[number];
+
+    if (vendorId && vendorId !== vid) return;
+    if (locationId && locationId !== p[1]) return;
+
+    const vendor = vendorMap[vid] || {};
+
+    const item = {
+      number,
+      productName: p[0],
+      vendorName: vendor.name || '',
+      color: vendor.color || '#ddd',
+      locationName: locationMap[p[1]] || '',
+      memo: p[2],
+      hasPhoto: p[3],
+      category: p[4] || '', sizeMm: p[5] || '', carat: p[6] || ''
+    };
+
+    if (moldKeywordMatch(item,keyword)) {
+      results.push(item);
+    }
+  });
+
+  results.sort((a,b) => a.number.localeCompare(b.number));
+
+  const container = el('searchResults');
+
+  container.replaceChildren();
+
+  el('searchCount').textContent =
+    results.length + '件' +
+    (results.length > 200 ? '（先頭200件を表示）' : '');
+
+  results.slice(0,200).forEach(item => {
+    const card = document.createElement('div');
+
+    card.className = 'result';
+    card.style.borderLeft = '7px solid ' + item.color;
+
+    const title = document.createElement('strong');
+
+    title.textContent = item.productName || '商品名未設定';
+
+    card.appendChild(title);
+
+    [
+      'No. ' + item.number,
+      moldSpecs(item.category,item.sizeMm,item.carat),
+      '業者：' + item.vendorName,
+      '保管場所：' + item.locationName,
+      '写真：' + (item.hasPhoto ? 'あり' : 'なし'),
+      '備考：' + (item.memo || 'なし')
+    ].filter(Boolean).forEach(text => {
+      const p = document.createElement('p');
+
+      p.textContent = text;
+      card.appendChild(p);
+    });
+
+    const button = document.createElement('button');
+
+    button.className = 'small-button';
+    button.textContent = '写真・詳細を見る';
+
+    button.onclick = () => openMold(item.number,'search');
+
+    card.appendChild(button);
+    container.appendChild(card);
+  });
+}
+
+// QR発行・印刷
+
+function updatePaperColor() {
+  const vendor = vendorMap[el('qrVendor').value];
+
+  el('paperColor').style.backgroundColor =
+    vendor ? vendor.color : '#ffffff';
+}
+
+function getLayout(paper,size) {
+  const dimensions = paperDimensions[paper];
+
+  size = Number(size);
+
+  if (!dimensions || ![10,15,20,25].includes(size)) {
+    throw new Error('印刷設定が正しくありません');
+  }
+
+  const quiet = Math.max(2,size * 4 / 21);
+
+  const labelWidth = Math.ceil(size + quiet * 2 + 2);
+  const labelHeight = Math.ceil(size + quiet * 2 + 5);
+
+  const width = dimensions[0] - 20;
+  const height = dimensions[1] - 20;
+
+  const cols = Math.floor(width / labelWidth);
+  const rows = Math.floor(height / labelHeight);
+
+  return {
+    paper,size,quiet,
+    labelWidth,labelHeight,
+    width,height,cols,rows,
+    capacity: cols * rows,
+    dimensions
+  };
+}
+
+function updateLayout() {
+  const layout = getLayout(
+    el('paperSize').value,
+    el('qrSize').value
+  );
+
+  el('layoutInfo').textContent =
+    layout.paper + '用紙1枚に最大' +
+    layout.capacity + '枚（' +
+    layout.cols + '列 × ' + layout.rows + '段）';
+}
+
+function issueCodes() {
+  if (typeof QRCode === 'undefined') {
+    alert('QR生成機能を利用できません');
+    return;
+  }
+
+  const vendorId = el('qrVendor').value;
+  const quantity = Number(el('qrQuantity').value);
+
+  if (!vendorId) {
+    alert('業者を選択してください');
+    return;
+  }
+
+  if (!Number.isInteger(quantity) ||
+      quantity < 1 || quantity > 1000) {
+    alert('発行枚数は1〜1000枚です');
+    return;
+  }
+
+  const layout = getLayout(
+    el('paperSize').value,
+    el('qrSize').value
+  );
+
+  if (!confirm(quantity + '枚発行しますか？')) return;
+
+  callServer('issueQR',[vendorId,quantity],data => {
+    dataRevision++;
+
+    if (scanIndex) {
+      data.numbers.forEach(number => {
+        scanIndex.issued[number] = vendorId;
+      });
+    }
+
+    changedIndex();
+
+    renderPrint(data,layout);
+
+  },el('issueButton'));
+}
+
+async function reprintCode() {
+  if (typeof QRCode==='undefined'){alert('QR生成機能を利用できません');return;}
+  const button=el('reprintButton');let first,last,layout;
+  try{first=normalizeNumber(el('reprintNumber').value);last=el('reprintEnd').value.trim()?normalizeNumber(el('reprintEnd').value):first;layout=getLayout(el('reprintPaper').value,el('reprintSize').value);const count=Number(last)-Number(first)+1;if(count<1||count>1000)throw Error('開始〜終了は1〜1000枚の範囲で指定してください。');button.disabled=true;el('status').textContent='発行済み管理番号を確認中…';const s=await freshScanIndex();const numbers=Array.from({length:count},(_,i)=>String(Number(first)+i).padStart(6,'0'));const vendorId=s.issued[first];if(!vendorId)throw Error('管理番号 '+first+' は未発行です。');for(const n of numbers){if(!s.issued[n])throw Error('管理番号 '+n+' は未発行です。');if(s.issued[n]!==vendorId)throw Error('管理番号 '+n+' から業者が異なります。業者ごとに分けて再印刷してください。')}const vendor=s.vendors.find(v=>v.id===vendorId);if(!vendor)throw Error('業者情報を確認できません。');el('status').textContent='接続済み';await renderPrint({vendor,first,last,quantity:count,numbers},layout);}catch(e){el('status').textContent='接続済み';alert(e.message||String(e))}finally{button.disabled=false}
+}
+
+function createQRLabel(number,layout) {
+  const label = document.createElement('div');
+
+  label.className = 'qr-label';
+
+  label.style.width = layout.labelWidth + 'mm';
+  label.style.height = layout.labelHeight + 'mm';
+
+  const source = document.createElement('div');
+
+  new QRCode(source,{
+    text: String(number),
+    width: 210,
+    height: 210,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  const canvas = source.querySelector('canvas');
+
+  if (!canvas) {
+    throw new Error('QR生成に失敗しました');
+  }
+
+  const img = document.createElement('img');
+
+  img.src = canvas.toDataURL('image/png');
+
+  img.style.width = layout.size + 'mm';
+  img.style.height = layout.size + 'mm';
+
+  const image = document.createElement('div');
+
+  image.className = 'qr-image';
+
+  image.style.width =
+    (layout.size + layout.quiet * 2) + 'mm';
+
+  image.style.height =
+    (layout.size + layout.quiet * 2) + 'mm';
+
+  image.appendChild(img);
+  label.appendChild(image);
+
+  const text = document.createElement('div');
+
+  text.className = 'qr-number';
+  text.textContent = number;
+
+  label.appendChild(text);
+
+  return label;
+}
+
+async function renderPrint(data,layout) {
+  labelPdfJob={data,layout};
+  el('labelPdfLinks').classList.add('hidden');
+  el('labelPdfStatus').textContent='';
+  el('labelPdfButton').disabled=false;
+  const area = el('printArea');
+  const preview = el('qrPreview');
+
+  area.replaceChildren();
+  preview.replaceChildren();
+
+  el('printButton').disabled = true;
+
+  el('dynamicPrintStyle').textContent =
+    '@page { size: ' +
+    layout.dimensions[0] + 'mm ' +
+    layout.dimensions[1] +
+    'mm; margin: 10mm; }';
+
+  el('printSummary').textContent =
+    data.vendor.name + ' / ' +
+    data.first + ' ～ ' + data.last +
+    ' / ' + data.quantity + '枚 / ' +
+    layout.paper + ' ' +
+    Math.ceil(data.quantity / layout.capacity) +
+    'ページ';
+
+  el('printColor').style.backgroundColor =
+    data.vendor.color;
+
+  el('printNotice').textContent =
+    layout.paper + '・縦向き・倍率100%・' +
+    'ヘッダーとフッターOFF。' +
+    'QR本体は' + layout.size + 'mm角です。';
+
+  showScreen('printScreen');
+
+  try {
+    let page;
+
+    data.numbers.forEach((number,index) => {
+      if (index % layout.capacity === 0) {
+        page = document.createElement('div');
+
+        page.className = 'print-page';
+        page.style.width = layout.width + 'mm';
+
+        page.style.gridTemplateColumns =
+          'repeat(' + layout.cols + ',' +
+          layout.labelWidth + 'mm)';
+
+        page.style.gridAutoRows =
+          layout.labelHeight + 'mm';
+
+        area.appendChild(page);
+      }
+
+      const label = createQRLabel(number,layout);
+
+      page.appendChild(label);
+
+      if (index < layout.capacity) {
+        preview.appendChild(label.cloneNode(true));
+      }
+    });
+
+    if (data.quantity > layout.capacity) {
+      el('printNotice').textContent +=
+        ' プレビューは1ページ目のみです。';
+    }
+
+    const images = Array.from(area.querySelectorAll('img'));
+
+    await Promise.all(images.map(img => {
+      if (img.decode) return img.decode();
+
+      return new Promise((resolve,reject) => {
+        if (img.complete && img.naturalWidth) {
+          resolve();
+        } else {
+          img.onload = resolve;
+          img.onerror = reject;
+        }
+      });
+    }));
+
+    el('printButton').disabled = false;
+
+  } catch (error) {
+    alert('印刷画像の生成に失敗しました。再印刷をご利用ください');
+  }
+}
+
+
+// PDFファイル生成（端末内処理・登録データ変更なし）
+const pdfUrls={};
+let labelPdfJob=null;
+function freshScanIndex(){return new Promise((resolve,reject)=>authRpc('getScanIndex',[],resolve,reject))}
+function pdfCanvas(w,h){const c=document.createElement('canvas');c.width=Math.round(w*8);c.height=Math.round(h*8);const x=c.getContext('2d');x.scale(8,8);x.fillStyle='#fff';x.fillRect(0,0,w,h);return {c,x,w,h}}
+function pdfText(x,t,left,top,size=3.4,bold=false,color='#172b3a'){x.font=(bold?'bold ':'')+size+'px sans-serif';x.fillStyle=color;x.textBaseline='top';x.textAlign='left';x.fillText(String(t??''),left,top)}
+function pdfWrap(x,t,width,size=3.2){x.font=size+'px sans-serif';const out=[];for(const part of String(t??'').split('\n')){let line='';for(const ch of Array.from(part)){if(line&&x.measureText(line+ch).width>width){out.push(line);line=ch}else line+=ch}out.push(line)}return out.length?out:['']}
+function drawPdfQR(x,n,left,top,size){const source=document.createElement('div');new QRCode(source,{text:String(n),width:210,height:210,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});const q=source.querySelector('canvas');if(!q)throw Error('QRコードを生成できませんでした');x.save();x.imageSmoothingEnabled=false;x.drawImage(q,left,top,size,size);x.restore()}
+async function jpegPdfPage(p){const b=await new Promise((resolve,reject)=>p.c.toBlob(v=>v?resolve(v):reject(Error('画像生成失敗')),'image/jpeg',.97));return {bytes:new Uint8Array(await b.arrayBuffer()),width:p.c.width,height:p.c.height,w:p.w,h:p.h}}
+function makePdf(pages){
+ const enc=new TextEncoder(),chunks=[],offs=[];let len=0;const put=v=>{const bytes=typeof v==='string'?enc.encode(v):v;chunks.push(bytes);len+=bytes.byteLength}; const start=i=>{offs[i]=len;put(i+' 0 obj\n')};const end=()=>put('endobj\n');const pt=mm=>(mm*72/25.4).toFixed(4);
+ put('%PDF-1.4\n');put(new Uint8Array([37,226,227,207,211,10]));
+ start(1);put('<< /Type /Catalog /Pages 2 0 R >>\n');end();
+ start(2);put('<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>\n');end();
+ pages.forEach((p,i)=>{const id=3+i*3;const w=pt(p.w),h=pt(p.h);start(id);put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+(id+2)+' 0 R >> >> /Contents '+(id+1)+' 0 R >>\n');end();const stream='q\n'+w+' 0 0 '+h+' 0 0 cm\n/Im0 Do\nQ\n';start(id+1);put('<< /Length '+enc.encode(stream).length+' >>\nstream\n'+stream+'endstream\n');end();start(id+2);put('<< /Type /XObject /Subtype /Image /Width '+p.width+' /Height '+p.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.bytes.length+' >>\nstream\n');put(p.bytes);put('\nendstream\n');end()});
+ const xref=len,total=3+pages.length*3;put('xref\n0 '+total+'\n0000000000 65535 f \n');for(let i=1;i<total;i++)put(String(offs[i]).padStart(10,'0')+' 00000 n \n');put('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(chunks,{type:'application/pdf'})
+}
+function pdfFileName(s){return String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,80)}
+function setPdfLinks(key,blob,filename){if(pdfUrls[key])URL.revokeObjectURL(pdfUrls[key]);const url=URL.createObjectURL(blob);pdfUrls[key]=url;const save=el(key+'Save');save.href=url;save.download=filename;el(key+'Open').href=url;el(key+'Links').classList.remove('hidden')}
+function listDate(){const f=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'});return f.format(new Date())}
+function pdfPause(){return new Promise(resolve=>setTimeout(resolve,0))}
+async function createVendorPdf(){
+ const vendorId=el('listVendor').value;if(!vendorId){alert('業者を選択してください');return}const button=el('vendorPdfButton');button.disabled=true;el('vendorPdfLinks').classList.add('hidden');el('vendorPdfPreview').classList.add('hidden');el('vendorPdfStatus').textContent='最新の商品情報を取得中…';
+ try{if(typeof QRCode==='undefined')throw Error('QR生成機能を読み込めませんでした');const data=await freshScanIndex();const vendor=data.vendors.find(v=>v.id===vendorId);if(!vendor)throw Error('業者が見つかりません');const loc=Object.fromEntries(data.locations.map(v=>[v.id,v.name]));const items=Object.entries(data.products||{}).filter(([n])=>data.issued[n]===vendorId).sort((a,b)=>a[0].localeCompare(b[0]));if(!items.length){el('vendorPdfStatus').textContent='登録済みの商品がありません。';return}const measure=pdfCanvas(210,297);const col=[10,34,56,108,140,200],size=3.3,line=4.3;const rows=[];for(const [n,p] of items){const lists=[pdfWrap(measure.x,[p[0]||'未設定',moldSpecs(p[4],p[5],p[6])].filter(Boolean).join('\n'),col[3]-col[2]-4,size),pdfWrap(measure.x,loc[p[1]]||'未設定',col[4]-col[3]-4,size),pdfWrap(measure.x,p[2]||'',col[5]-col[4]-4,size)];const max=Math.max(...lists.map(a=>a.length));for(let k=0;k<max;k+=47){const t=lists.map(a=>a.slice(k,k+47));rows.push({n,t,cont:k>0,h:Math.max(25,Math.max(...t.map(a=>a.length))*line+6)})}}measure.c.width=1;measure.c.height=1;
+ const groups=[];let g=[],height=0;for(const r of rows){if(g.length&&height+r.h>239){groups.push(g);g=[];height=0}g.push(r);height+=r.h}if(g.length)groups.push(g);
+ const pages=[];const date=listDate();for(let i=0;i<groups.length;i++){el('vendorPdfStatus').textContent='PDFを作成中 '+(i+1)+' / '+groups.length+'ページ';const p=pdfCanvas(210,297),x=p.x;pdfText(x,'1PERCENT MOLD ARCHIVE',10,9,3.5,true);pdfText(x,'業者別 ゴム型保管一覧',10,16,6,true);pdfText(x,vendor.name,10,25,4.3,true);pdfText(x,'登録 '+items.length+'件　作成 '+date,10,34,3.3,false,'#526775');x.fillStyle='#e7edf0';x.fillRect(10,42,190,9);['QRコード','管理番号','商品名','保管場所','備考'].forEach((v,j)=>pdfText(x,v,col[j]+2,44,3.2,true));let y=51;for(const [j,r] of groups[i].entries()){if(j%2){x.fillStyle='#f6f8f9';x.fillRect(10,y,190,r.h)}x.fillStyle='#fff';x.fillRect(10,y,24,r.h);if(!r.cont)drawPdfQR(x,r.n,14,y+4,16);pdfText(x,r.n,36,y+4,3.2,true);if(r.cont)pdfText(x,'続き',36,y+9,2.8,false);r.t.forEach((a,z)=>a.forEach((t,k)=>pdfText(x,t,col[z+2]+2,y+3+k*line,size)));x.strokeStyle='#c7d1d7';x.lineWidth=.18;for(const v of col){x.beginPath();x.moveTo(v,y);x.lineTo(v,y+r.h);x.stroke()}x.beginPath();x.moveTo(10,y+r.h);x.lineTo(200,y+r.h);x.stroke();y+=r.h}pdfText(x,(i+1)+' / '+groups.length+' ページ',176,291,2.8);if(i===0){el('vendorPdfPreview').src=p.c.toDataURL('image/jpeg',.85);el('vendorPdfPreview').classList.remove('hidden')}pages.push(await jpegPdfPage(p));p.c.width=1;p.c.height=1;await pdfPause()}
+ const name=pdfFileName(vendor.name)+'_ゴム型保管一覧_'+date.replace(/\//g,'-')+'.pdf';setPdfLinks('vendorPdf',makePdf(pages),name);el('vendorPdfStatus').textContent=items.length+'件・A4 '+groups.length+'ページ。PDFを開いて印刷または保存してください。';
+ }catch(e){el('vendorPdfStatus').textContent='作成できませんでした：'+(e.message||String(e))}finally{button.disabled=false}
+}
+async function createLabelPdf(){if(!labelPdfJob)return;const {data,layout}=labelPdfJob,button=el('labelPdfButton');button.disabled=true;el('labelPdfLinks').classList.add('hidden');try{const pages=[],count=Math.ceil(data.numbers.length/layout.capacity),[w,h]=layout.dimensions;for(let i=0;i<count;i++){el('labelPdfStatus').textContent='PDF作成中 '+(i+1)+' / '+count+'ページ';const p=pdfCanvas(w,h),x=p.x;const page=data.numbers.slice(i*layout.capacity,(i+1)*layout.capacity);page.forEach((n,j)=>{const left=(w-layout.cols*layout.labelWidth)/2+(j%layout.cols)*layout.labelWidth,top=10+Math.floor(j/layout.cols)*layout.labelHeight;const qx=left+(layout.labelWidth-layout.size)/2,qy=top+layout.quiet;x.strokeStyle='#b3b3b3';x.lineWidth=.12;x.setLineDash([.8,.8]);x.strokeRect(left,top,layout.labelWidth,layout.labelHeight);x.setLineDash([]);drawPdfQR(x,n,qx,qy,layout.size);x.font='bold 2.8px sans-serif';x.fillStyle='#000';x.textAlign='center';x.textBaseline='top';x.fillText(n,left+layout.labelWidth/2,qy+layout.size+layout.quiet+.25)});pages.push(await jpegPdfPage(p));p.c.width=1;p.c.height=1;await pdfPause()}setPdfLinks('labelPdf',makePdf(pages),pdfFileName(data.vendor.name)+'_QR_'+data.first+'-'+data.last+'.pdf');el('labelPdfStatus').textContent=layout.paper+' '+count+'ページ。PDFを印刷するときは実際のサイズ（100%）を選択してください。'}catch(e){el('labelPdfStatus').textContent='PDF作成失敗：'+(e.message||String(e))}finally{button.disabled=false}}
+
+// バックグラウンド時のカメラ停止
+
+window.addEventListener('pagehide',()=>{stopCamera();syncAtExit();});
+
+document.addEventListener('visibilitychange',() => {
+  if (document.hidden) {
+    stopCamera();
+    if((!fastWindow||fastWindow.closed)&&(!photoWindow||photoWindow.closed))syncAtExit();
+  } else {
+    exitSyncAttempted=false;
+    if(authSession)authCheck();
+    if (currentScreen === 'scan') el('scanMessage').textContent = 'カメラを再起動してください';
+  }
+});
+
+// 外部カメラとの端末内連携（認証情報・写真を外部サーバーに送信しない）
+const CAMERA_ORIGIN='https://onepercentkabu-maker.github.io';
+const CAMERA_BASE=CAMERA_ORIGIN+'/1percent-mold-camera/';
+let fastWindow=null, fastNonce='', fastWaiting=false, fastRequestId=0;
+let photoWindow=null, photoNonce='', photoDetailToken=0, photoWatch=null;
+function makeCameraNonce(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
+function cameraFragment(n){return '#'+new URLSearchParams({origin:location.origin,nonce:n}).toString()}
+function openFastCamera(){
+  if(!authSession)return;
+  if(fastWindow&&!fastWindow.closed){try{fastWindow.close()}catch(e){}}
+  fastNonce=makeCameraNonce();fastWaiting=false;fastRequestId=0;
+  fastWindow=window.open(CAMERA_BASE+'?v=28'+cameraFragment(fastNonce)+'&app='+encodeURIComponent('https://onepercentkabu-maker.github.io/1percent-mold-camera/app.html'),'_blank');
+  if(!fastWindow)alert('ブラウザでポップアップを許可し、再度お試しください。');
+}
+function sendFastIndex(fresh=true,cached=false){
+  if(!authSession||!fastWaiting||!fastWindow||fastWindow.closed||!scanIndex)return;
+  const s=scanIndex;
+  const index={
+    q:Object.entries(s.issued||{}).map(([n,v])=>[n,[n,v]]),
+    m:Object.entries(s.products||{}).map(([n,p])=>[n,[n,s.issued[n]||'',p[3],p[1],p[2],'','',p[0],p[4],p[5],p[6]]]),
+    v:(s.vendors||[]).map(v=>[v.id,[v.id,v.name,v.color]]),
+    l:(s.locations||[]).map(l=>[l.id,[l.id,l.name]])
+  };
+  fastWindow.postMessage({type:'camera-index',nonce:fastNonce,index,fresh,cached,syncedAt:s.loadedAt,requestId:fastRequestId},CAMERA_ORIGIN);
+  if(fresh)fastWaiting=false;
+}
+function closePhotoWindow(){
+  clearInterval(photoWatch);photoWatch=null;
+  if(photoWindow&&!photoWindow.closed){try{photoWindow.close()}catch(e){}}
+  photoWindow=null;photoNonce='';
+}
+function openProductPhoto(){
+  closePhotoWindow();
+  photoNonce=makeCameraNonce();photoDetailToken=detailToken;
+  photoWindow=window.open(CAMERA_BASE+'photo.html?v=2'+cameraFragment(photoNonce),'_blank');
+  if(!photoWindow){el('photoNotice').textContent='ポップアップを許可して再度お試しください。';return;}
+  el('photoNotice').textContent='撮影カメラを起動しています…';
+  photoWatch=setInterval(()=>{if(photoWindow&&photoWindow.closed){closePhotoWindow();if(currentScreen==='mold')el('photoNotice').textContent='撮影画面を閉じました。再度撮影できます。'}},1000);
+}
+window.addEventListener('message',event=>{
+  if(event.origin!==CAMERA_ORIGIN||!event.data)return;
+  const d=event.data;
+  if(authSession&&event.source===fastWindow&&d.nonce===fastNonce){
+    if(d.type==='camera-sync'){
+      fastWaiting=true;fastRequestId=Number(d.requestId)||0;
+      if(scanIndex&&!d.force){sendFastIndex(true,true);}
+      else {if(scanIndex)sendFastIndex(false,true);syncIndex();}
+    }
+    if(d.type==='camera-exit'){
+      if(!exitSyncAttempted){fastWaiting=true;fastRequestId=Number(d.requestId)||0;syncAtExit();}
+    }
+    if(d.type==='camera-detail-request'){
+      const n=String(d.number||'');
+      if(!scanIndex||!scanIndex.products[n]||!/^\d{6}$/.test(n))return;
+      const w=fastWindow,key=fastNonce;
+      google.script.run.withSuccessHandler(data=>{if(w===fastWindow&&key===fastNonce&&!w.closed)w.postMessage({type:'camera-detail',nonce:key,number:n,photo:data.photo||'',error:data.photoError?'保存済み写真を取得できませんでした':''},CAMERA_ORIGIN)}).withFailureHandler(error=>{if(authHandleError(error))return;if(w===fastWindow&&key===fastNonce&&!w.closed)w.postMessage({type:'camera-detail',nonce:key,number:n,error:error.message||String(error)},CAMERA_ORIGIN)}).archiveApi(authToken,'getMoldThumbnail',[n]);
+    }
+  }
+  if(event.source!==photoWindow||d.nonce!==photoNonce||photoDetailToken!==detailToken||currentScreen!=='mold')return;
+  if(d.type==='photo-ready'){el('photoNotice').textContent='商品写真を撮影してください。';return;}
+  if(d.type==='photo-cancel'){closePhotoWindow();el('photoNotice').textContent='撮影をキャンセルしました。';return;}
+  if(d.type==='photo-result'&&typeof d.photo==='string'&&d.photo.startsWith('data:image/jpeg;base64,')&&d.photo.length<8000000){
+    photoToken++;photoLoading=false;newPhotoData=d.photo;el('preview').src=newPhotoData;el('preview').classList.remove('hidden');el('photoNotice').textContent='撮影した写真をセットしました。保存を押してください。';
+    photoWindow.postMessage({type:'photo-accepted',nonce:photoNonce},CAMERA_ORIGIN);clearInterval(photoWatch);photoWatch=null;photoWindow=null;photoNonce='';
+  }
+});
+
+// QRカメラから戻ったとき、同期後に登録画面を自動表示
+let pendingRegisterNumber = '';
+function openPendingRegistration() {
+  if (!pendingRegisterNumber || !scanIndex) return;
+  const n = pendingRegisterNumber;
+  pendingRegisterNumber = '';
+  if (currentScreen === 'register') openMold(n,'register');
+}
+
+// 認証済みの端末のみ商品情報を表示
+function activateArchive(){
+updateLayout();
+if(!loadSavedIndex())syncIndex();
+if (typeof google !== 'undefined' && google.script && google.script.url) {
+  google.script.url.getLocation(loc => {
+    const value = loc && loc.parameter && loc.parameter.register;
+    if (!value || !/^\d{6}$/.test(value) || Number(value) === 0) return;
+    showScreen('register');
+    el('registerNumber').value = value;
+    pendingRegisterNumber = value;
+    if (google.script.history) {
+      try { google.script.history.replace({}, {}, ''); } catch (e) {}
+    }
+    openPendingRegistration();
+  });
+}
+
+}
+function authNotice(x){el('authNotice').textContent=x;}
+function authHandleError(e){if(!String(e?.message||e).includes('AUTH_REQUIRED'))return false;authClear('ログインの有効期限が切れました。確認コードで再ログインしてください。');return true;}
+function authRpc(method,args,ok,fail){const epoch=authEpoch;if(!authSession){if(fail)fail(new Error('AUTH_REQUIRED'));return;}google.script.run.withSuccessHandler(x=>{if(epoch===authEpoch)ok(x)}).withFailureHandler(e=>{if(epoch===authEpoch){authHandleError(e);if(fail)fail(e);}}).archiveApi(authToken,method,args);}
+function authClear(message){authEpoch++;authChecking=false;authToken='';authSession=null;dataRevision++;scanIndex=null;try{localStorage.removeItem(AUTH_STORAGE_KEY);localStorage.removeItem(INDEX_CACHE_KEY);}catch(e){}try{if(fastWindow&&!fastWindow.closed){fastWindow.postMessage({type:'camera-auth-ended',nonce:fastNonce},CAMERA_ORIGIN);fastWindow.close();}}catch(e){}fastWindow=null;fastNonce='';fastWaiting=false;el('authCode').value='';el('codeBox').classList.add('hidden');el('authRetry').classList.add('hidden');el('authEmail').disabled=false;el('sendCode').disabled=false;el('verifyCode').disabled=false;showScreen('authScreen');el('status').textContent='ログインが必要です';authNotice(message);}
+function authReady(s,token){authEpoch++;authToken=token;authSession={email:s.email,admin:!!s.admin};INDEX_CACHE_KEY='1percent-mold-archive-index-v2:'+s.email;try{localStorage.setItem(AUTH_STORAGE_KEY,token);}catch(e){}el('authCode').value='';el('signedAccount').textContent='ログイン中：'+s.email;el('memberTile').classList.toggle('hidden',!s.admin);el('status').textContent='ログイン済み';exitSyncAttempted=false;showScreen('home');activateArchive();}
+function authBoot(){try{localStorage.removeItem('1percent-mold-archive-index-v1');authToken=localStorage.getItem(AUTH_STORAGE_KEY)||'';}catch(e){}if(!authToken){authNotice('許可されたメールアドレスでログイン');return;}const t=authToken,epoch=++authEpoch;let done=false;authNotice('保存済みログインを確認中…');el('sendCode').disabled=true;el('authRetry').classList.add('hidden');const failed=e=>{if(done||epoch!==authEpoch)return;done=true;clearTimeout(timer);if(authHandleError(e))return;authNotice('通信できませんでした。再確認してください。');el('sendCode').disabled=false;el('authRetry').classList.remove('hidden');};const timer=setTimeout(()=>failed(new Error('通信待ち')),15000);google.script.run.withSuccessHandler(s=>{if(done||epoch!==authEpoch)return;done=true;clearTimeout(timer);el('sendCode').disabled=false;authReady(s,t);}).withFailureHandler(failed).archiveApi(t,'sessionInfo',[]);}
+function authSend(){const e=el('authEmail').value.trim();if(!e||!el('authEmail').validity.valid){authNotice('メールアドレスを入力してください');return;}const epoch=++authEpoch;el('sendCode').disabled=true;authNotice('確認コードを発行中…');google.script.run.withSuccessHandler(()=>{if(epoch!==authEpoch)return;el('sendCode').disabled=false;el('codeBox').classList.remove('hidden');authNotice('許可済みのアドレスの場合、確認コードが届きます。届かない場合は管理者にご確認ください。');el('authCode').focus();}).withFailureHandler(e=>{if(epoch!==authEpoch)return;el('sendCode').disabled=false;authNotice(e.message||'送信できませんでした');}).requestArchiveCode(e);}
+function authVerify(){const email=el('authEmail').value.trim(),code=el('authCode').value.trim();if(!/^\d{6}$/.test(code)){authNotice('6桁の確認コードを入力してください');return;}const epoch=++authEpoch;el('verifyCode').disabled=true;authNotice('確認中…');google.script.run.withSuccessHandler(s=>{if(epoch!==authEpoch)return;el('verifyCode').disabled=false;authReady(s,s.token);}).withFailureHandler(e=>{if(epoch!==authEpoch)return;el('verifyCode').disabled=false;authNotice(e.message||'ログインできませんでした');}).verifyArchiveCode(email,code);}
+function authCheck(){if(!authSession||authChecking)return;authChecking=true;authRpc('sessionInfo',[],()=>{authChecking=false},()=>{authChecking=false});}
+function authLogout(){if(!authSession||!confirm('このアプリからログアウトしますか？ Googleアカウントからはログアウトしません。'))return;authRpc('logout',[],()=>authClear('ログアウトしました'),e=>{if(authSession)alert('通信エラー：ログアウトできませんでした。再度お試しください');});}
+function authRenderMembers(rows){const list=el('membersList');list.replaceChildren();for(const m of rows){const div=document.createElement('div');div.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid #ccc;overflow-wrap:anywhere';const label=document.createElement('span');label.textContent=m.email+(m.admin?'（管理者）':'');div.appendChild(label);if(!m.admin){const b=document.createElement('button');b.textContent='削除';b.className='small-button';b.onclick=()=>{if(confirm(m.email+' の利用許可を取り消しますか？'))authRpc('removeAllowed',[m.email],authRenderMembers,e=>el('membersNotice').textContent=e.message);};div.appendChild(b);}list.appendChild(div);}el('membersNotice').textContent='許可済み：'+rows.length+'件';}
+function authMembers(){if(!authSession?.admin)return;showScreen('membersScreen');el('membersNotice').textContent='読み込み中…';authRpc('listAllowed',[],authRenderMembers,e=>el('membersNotice').textContent=e.message);}
+function authMemberSave(){const e=el('memberEmail').value.trim();if(!e||!el('memberEmail').validity.valid){el('membersNotice').textContent='正しいメールを入力してください';return;}el('memberAdd').disabled=true;authRpc('addAllowed',[e],r=>{el('memberAdd').disabled=false;el('memberEmail').value='';authRenderMembers(r)},err=>{el('memberAdd').disabled=false;el('membersNotice').textContent=err.message});}
+authBoot();
+checkArchiveConnection();
+</script>
+
+</body>
+</html>
